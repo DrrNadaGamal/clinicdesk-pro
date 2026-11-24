@@ -1,0 +1,134 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useData, save, softDelete, can, log } from '../store.js';
+import { useT } from '../i18n.jsx';
+import { Modal, Icon, Avatar, Badge, Field, Empty, Line } from '../ui.jsx';
+import { PatientForm } from './Patients.jsx';
+import Dental from './Dental.jsx';
+import FilesTab from './FilesTab.jsx';
+import InvoiceModal from './InvoiceModal.jsx';
+import { PrescriptionModal } from './Print.jsx';
+import { ageOf, invoiceTotals, today, uid, waLink } from '../util.js';
+
+const DRUGS = ['Amoxicillin 250mg', 'Amoxicillin/Clavulanate 625mg', 'Paracetamol 500mg', 'Paracetamol syrup', 'Ibuprofen 400mg', 'Cetirizine 10mg', 'Omeprazole 20mg', 'Chlorhexidine mouthwash', 'Hydrocortisone 1% cream', 'Azithromycin 500mg', 'Vitamin D3 drops'];
+
+function VisitForm({ patient, visit, onClose }) {
+  const d = useData(); const { t, pick } = useT();
+  const myDoc = d.doctors.find((x) => x.id === d.session.doctorId)?.id || d.doctors[0].id;
+  const [v, setV] = useState(visit || { patientId: patient.id, doctorId: myDoc, date: today(), complaint: '', diagnosis: '', notes: '', advice: '', weight: '', height: '', rx: [] });
+  const [err, setErr] = useState('');
+  const CLASS = { penicillin: /amoxi|ampicillin|penicillin|clavulan|augmentin/i, sulfa: /sulfa|trimethoprim|co-trimoxazole/i, aspirin: /aspirin|ibuprofen|diclofenac|naproxen/i };
+  const clash = (v.rx || []).find((r) => Object.entries(CLASS).some(([k, re]) => (patient.allergies || '').toLowerCase().includes(k) && re.test(r.name)));
+  const setRx = (i, k, val) => setV({ ...v, rx: v.rx.map((r, j) => (j === i ? { ...r, [k]: val } : r)) });
+  const submit = async () => {
+    if (!v.complaint.trim() && !v.diagnosis.trim()) return setErr(t('Enter a complaint or a diagnosis.'));
+    const rec = await save('visits', { ...v, id: v.id || uid('v'), rx: v.rx.filter((r) => r.name.trim()) });
+    log(visit ? 'visit updated' : 'visit added', 'visit', `${patient.name}: ${rec.diagnosis || rec.complaint}`); onClose();
+  };
+  return (
+    <Modal title={visit ? t('Edit visit') : t('New visit')} onClose={onClose} wide foot={<><button className="btn" onClick={onClose}>{t('Cancel')}</button><button className="btn primary" onClick={submit}>{t('Save visit')}</button></>}>
+      <div className="form-grid">
+        <Field label={t('Date')}><input type="date" value={v.date} onChange={(e) => setV({ ...v, date: e.target.value })} /></Field>
+        <Field label={t('Doctor')}><select value={v.doctorId} onChange={(e) => setV({ ...v, doctorId: e.target.value })}>{d.doctors.map((x) => <option key={x.id} value={x.id}>{pick(x, 'name')}</option>)}</select></Field>
+        <Field label={t('Complaint')} span><input value={v.complaint} onChange={(e) => setV({ ...v, complaint: e.target.value })} /></Field>
+        <Field label={t('Diagnosis')} span><input value={v.diagnosis} onChange={(e) => setV({ ...v, diagnosis: e.target.value })} /></Field>
+        <Field label={t('Weight (kg)')}><input type="number" step="0.1" value={v.weight ?? ''} onChange={(e) => setV({ ...v, weight: e.target.value })} /></Field>
+        <Field label={t('Height (cm)')}><input type="number" value={v.height ?? ''} onChange={(e) => setV({ ...v, height: e.target.value })} /></Field>
+        <Field label={t('Clinical notes')} span><textarea rows="3" value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} /></Field>
+      </div>
+      <h4>{t('Prescription')}</h4>
+      {patient.allergies && <p className="warnbox">{t('Allergy')}: {patient.allergies}</p>}
+      {clash && <p className="warnbox" style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}>⚠ {t('Check allergy: {drug} may conflict with {allergy}', { drug: clash.name, allergy: patient.allergies })}</p>}
+      <datalist id="drugs">{DRUGS.map((x) => <option key={x} value={x} />)}</datalist>
+      {v.rx.map((r, i) => (
+        <div className="rx-row" key={i}>
+          <input list="drugs" placeholder={t('Medicine')} value={r.name} onChange={(e) => setRx(i, 'name', e.target.value)} dir="ltr" />
+          <input placeholder={t('Dose')} value={r.dose} onChange={(e) => setRx(i, 'dose', e.target.value)} />
+          <input placeholder={t('How often')} value={r.freq} onChange={(e) => setRx(i, 'freq', e.target.value)} />
+          <input type="number" placeholder={t('Days')} value={r.days} onChange={(e) => setRx(i, 'days', e.target.value)} />
+          <button className="x" onClick={() => setV({ ...v, rx: v.rx.filter((_, j) => j !== i) })}><Icon name="x" size={14} /></button>
+        </div>
+      ))}
+      <button className="btn sm" onClick={() => setV({ ...v, rx: [...v.rx, { name: '', dose: '', freq: '', days: '' }] })}><Icon name="plus" size={14} /> {t('Add medicine')}</button>
+      <Field label={t('Advice for the patient (printed on the prescription)')} span><textarea rows="2" value={v.advice || ''} onChange={(e) => setV({ ...v, advice: e.target.value })} /></Field>
+      {err && <p className="err">{err}</p>}
+    </Modal>
+  );
+}
+
+export default function PatientFile() {
+  const { id } = useParams(); const nav = useNavigate();
+  const d = useData(); const { t, pick, date, money } = useT();
+  const p = d.patients.find((x) => x.id === id);
+  const clin = can('clinical.view'); const bill = can('billing.view');
+  const [tab, setTab] = useState(clin ? 'overview' : bill ? 'billing' : 'overview');
+  const [visitForm, setVisitForm] = useState(null); const [rx, setRx] = useState(null); const [inv, setInv] = useState(null); const [editing, setEditing] = useState(false);
+  useEffect(() => { setTab(clin ? 'overview' : bill ? 'billing' : 'overview'); }, [id]); // eslint-disable-line
+  if (!p || p.deleted) return <Empty>{t('Patient not found.')} <Link to="/patients">{t('Back to patients')}</Link></Empty>;
+  const visits = d.visits.filter((v) => v.patientId === id && !v.deleted).sort((a, b) => b.date.localeCompare(a.date));
+  const invs = d.invoices.filter((i) => i.patientId === id && !i.deleted).sort((a, b) => b.date.localeCompare(a.date));
+  const appts = d.appointments.filter((a) => a.patientId === id && !a.deleted && a.date >= today() && a.status !== 'cancelled').sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const doc = (x) => d.doctors.find((y) => y.id === x);
+  const growth = visits.filter((v) => v.weight).sort((a, b) => a.date.localeCompare(b.date)).slice(-8);
+  const tabs = [['overview', 'Overview'], clin && ['dental', 'Dental chart'], clin && ['files', 'Photos & X-rays'], bill && ['billing', 'Billing']].filter(Boolean);
+  return (
+    <>
+      <div className="topbar">
+        <div className="who big"><Avatar name={p.name} /><div><h1>{p.name}</h1><p className="muted">{p.fileNo} · {ageOf(p.birth)} {t('years')} · {p.sex === 'F' ? t('Female') : t('Male')} · <span dir="ltr">{p.phone}</span></p></div></div>
+        <div className="row-gap">
+          <a className="btn" href={waLink(p.phone, '')} target="_blank" rel="noreferrer"><Icon name="send" size={15} /> WhatsApp</a>
+          {can('patients.edit') && <button className="btn" onClick={() => setEditing(true)}>{t('Edit')}</button>}
+          {can('patients.edit') && <button className="btn danger-o" onClick={async () => { await softDelete('patients', p, p.name); nav('/patients'); }}><Icon name="trash" size={15} /></button>}
+        </div>
+      </div>
+      {clin && p.allergies && <div className="warnbox">⚠ {t('Allergy')}: <b>{p.allergies}</b></div>}
+      <div className="tabs">{tabs.map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t(l)}</button>)}</div>
+
+      {tab === 'overview' && (
+        <div className="grid2">
+          <section className="card">
+            <div className="card-h"><h2>{t('Visits')}</h2>{can('clinical.edit') && <button className="btn sm primary" onClick={() => setVisitForm({})}><Icon name="plus" size={14} /> {t('New visit')}</button>}</div>
+            {!clin ? <Empty>{t('Medical notes are hidden for your role.')}</Empty> : visits.length === 0 ? <Empty>{t('No visits recorded.')}</Empty> : (
+              <ul className="timeline">{visits.map((v) => (
+                <li key={v.id}><div className="dot" /><div className="tl-body">
+                  <div className="tl-h"><b>{date(v.date)}</b><span className="muted">{doc(v.doctorId) && pick(doc(v.doctorId), 'name')}</span></div>
+                  <div><b>{v.diagnosis || '-'}</b> <span className="muted">· {v.complaint}</span></div>
+                  {v.notes && <p className="small">{v.notes}</p>}
+                  {(v.rx || []).length > 0 && <div className="rx-chips">{v.rx.map((r, i) => <span key={i} className="chip2" dir="ltr">{r.name}</span>)}</div>}
+                  <div className="row-gap">{(v.rx || []).length > 0 && <button className="btn sm" onClick={() => setRx(v)}><Icon name="print" size={14} /> {t('Prescription')}</button>}
+                    {can('clinical.edit') && <button className="btn sm" onClick={() => setVisitForm(v)}>{t('Edit')}</button>}
+                    {can('clinical.edit') && <button className="btn sm danger-o" onClick={() => softDelete('visits', v, `${p.name}: ${v.diagnosis}`)}><Icon name="trash" size={13} /></button>}</div>
+                </div></li>))}</ul>
+            )}
+          </section>
+          <div className="stack">
+            <section className="card"><div className="card-h"><h2>{t('Upcoming appointments')}</h2></div>
+              {appts.length === 0 ? <Empty>{t('Nothing booked.')}</Empty> : <table className="tbl"><tbody>{appts.map((a) => <tr key={a.id}><td>{date(a.date)} <span className="mono">{a.time}</span></td><td>{pick(doc(a.doctorId), 'name')}</td><td><Badge status={a.status} /></td></tr>)}</tbody></table>}
+            </section>
+            {clin && growth.length >= 2 && (
+              <section className="card"><div className="card-h"><h2>{t('Growth: weight')}</h2></div>
+                <Line unit=" kg" points={growth.map((v) => ({ x: new Date(v.date).getTime(), y: Number(v.weight), label: v.date.slice(2, 7) }))} />
+                <Line unit=" cm" color="#2b6cb0" points={growth.filter((v) => v.height).map((v) => ({ x: new Date(v.date).getTime(), y: Number(v.height), label: v.date.slice(2, 7) }))} />
+              </section>
+            )}
+          </div>
+        </div>
+      )}
+      {tab === 'dental' && clin && <Dental patient={p} />}
+      {tab === 'files' && clin && <FilesTab patient={p} />}
+      {tab === 'billing' && bill && (
+        <section className="card">
+          <div className="card-h"><h2>{t('Invoices')}</h2>{can('billing.edit') && <button className="btn sm primary" onClick={() => setInv('new')}><Icon name="plus" size={14} /> {t('New invoice')}</button>}</div>
+          {invs.length === 0 ? <Empty>{t('No invoices.')}</Empty> : (
+            <table className="tbl hover"><thead><tr><th>{t('Invoice')}</th><th>{t('Date')}</th><th>{t('Total')}</th><th>{t('Balance due')}</th><th>{t('Status')}</th></tr></thead>
+              <tbody>{invs.map((i) => { const x = invoiceTotals(i); return <tr key={i.id} onClick={() => setInv(i.id)}><td className="mono">{i.no}</td><td>{date(i.date)}</td><td>{money(x.total)}</td><td>{money(x.due)}</td><td><Badge status={x.status} />{i.plan && <span className="tag">{t('Installments')}</span>}</td></tr>; })}</tbody></table>
+          )}
+        </section>
+      )}
+      {visitForm && <VisitForm patient={p} visit={visitForm.id ? visitForm : null} onClose={() => setVisitForm(null)} />}
+      {rx && <PrescriptionModal visit={rx} patient={p} doctor={doc(rx.doctorId)} clinic={d.settings.clinic} onClose={() => setRx(null)} />}
+      {inv && <InvoiceModal invoiceId={inv === 'new' ? null : inv} patientId={p.id} onClose={() => setInv(null)} />}
+      {editing && <PatientForm patient={p} onClose={() => setEditing(false)} />}
+    </>
+  );
+}

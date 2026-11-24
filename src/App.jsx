@@ -1,0 +1,110 @@
+import { useEffect, useState } from 'react';
+import { NavLink, Navigate, Route, Routes, Link, useLocation } from 'react-router-dom';
+import { useData, can, signIn, signOut } from './store.js';
+import { useT } from './i18n.jsx';
+import { Icon, Avatar } from './ui.jsx';
+import Dashboard from './pages/Dashboard.jsx';
+import Patients from './pages/Patients.jsx';
+import PatientFile from './pages/PatientFile.jsx';
+import Appointments from './pages/Appointments.jsx';
+import Notify from './pages/Notify.jsx';
+import Accounts from './pages/Accounts.jsx';
+import { Team, Trash, ActivityLog, Settings } from './pages/Admin.jsx';
+import { Book, Queue } from './pages/Public.jsx';
+
+function useOnline() {
+  const [on, setOn] = useState(navigator.onLine);
+  useEffect(() => { const a = () => setOn(true), b = () => setOn(false); window.addEventListener('online', a); window.addEventListener('offline', b); return () => { window.removeEventListener('online', a); window.removeEventListener('offline', b); }; }, []);
+  return on;
+}
+
+export function LangSwitch() {
+  const { lang, setLang } = useT();
+  return <button className="chip" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} aria-label="Language"><Icon name="globe" size={15} /> {lang === 'ar' ? 'English' : 'العربية'}</button>;
+}
+
+function Login() {
+  const d = useData(); const { t, pick } = useT();
+  const roleLabel = { admin: 'Owner / admin', doctor: 'Doctor', receptionist: 'Receptionist', accountant: 'Accountant' };
+  const blurb = { admin: 'Sees everything and manages the team', doctor: 'Patient files, X-rays, dental chart, prescriptions', receptionist: 'Appointments and billing, no medical notes', accountant: 'Accounts, expenses and reports, no patient medical data' };
+  return (
+    <div className="login">
+      <div className="login-card">
+        <div className="login-top"><div className="brand dark"><span className="mark"><Icon name="plus" /></span><span className="label">ClinicDesk Pro</span></div><LangSwitch /></div>
+        <h1>{t('Who is signing in?')}</h1>
+        <p className="muted">{t('Demo: pick a team member. Each role sees different parts of the clinic. No password in the demo.')}</p>
+        <div className="role-grid">
+          {d.settings.users.map((u) => (
+            <button key={u.id} className="role-card" onClick={() => signIn(u.id)}>
+              <Avatar name={u.name} /><div><b>{pick(u, 'name')}</b><span className="tag">{t(roleLabel[u.role])}</span><small>{t(blurb[u.role])}</small></div>
+            </button>
+          ))}
+        </div>
+        <div className="login-links">
+          <Link to="/book" className="btn ghost"><Icon name="cal" size={16} /> {t('Open the patient booking page')}</Link>
+          <Link to="/queue" className="btn ghost"><Icon name="tv" size={16} /> {t('Open the waiting-room screen')}</Link>
+        </div>
+        <p className="tiny muted">{t('Demo data is synthetic and stored only in this browser. It works offline once loaded.')}</p>
+      </div>
+    </div>
+  );
+}
+
+export default function App() {
+  const d = useData(); const { t, pick } = useT(); const online = useOnline(); const loc = useLocation();
+  const [menu, setMenu] = useState(false);
+  useEffect(() => setMenu(false), [loc.pathname]);
+  const pub = loc.pathname === '/book' || loc.pathname === '/queue';
+  if (pub) return <Routes><Route path="/book" element={<Book />} /><Route path="/queue" element={<Queue />} /></Routes>;
+  if (!d.session) return <Login />;
+
+  const nav = [
+    ['/', 'Dashboard', 'home', true],
+    can('patients.view') && ['/patients', 'Patients', 'users'],
+    can('appointments.manage') && ['/appointments', 'Appointments', 'cal'],
+    can('appointments.manage') && ['/notify', 'Messages', 'bell'],
+    (can('billing.view') || can('reports.view')) && ['/accounts', 'Accounts', 'wallet'],
+    can('team.manage') && ['/team', 'Team & permissions', 'shield'],
+    can('trash.manage') && ['/trash', 'Recycle bin', 'trash'],
+    can('log.view') && ['/log', 'Activity log', 'log'],
+    can('settings.edit') && ['/settings', 'Settings', 'gear'],
+  ].filter(Boolean);
+  const guard = (perm, el) => (can(perm) ? el : <Navigate to="/" replace />);
+  const u = d.session;
+  return (
+    <div className="layout">
+      <aside className={`sidebar no-print ${menu ? 'open' : ''}`}>
+        <div className="brand"><span className="mark"><Icon name="plus" /></span><span className="label">ClinicDesk Pro</span></div>
+        <nav className="nav">
+          {nav.map(([to, label, ico, end]) => <NavLink key={to} to={to} end={end} className={({ isActive }) => (isActive ? 'active' : '')}><Icon name={ico} /><span className="label">{t(label)}</span></NavLink>)}
+          <a href="#/queue" target="_blank" rel="noreferrer"><Icon name="tv" /><span className="label">{t('Waiting-room screen')}</span></a>
+          <a href="#/book" target="_blank" rel="noreferrer"><Icon name="link" /><span className="label">{t('Patient booking page')}</span></a>
+        </nav>
+        <div className="foot">ClinicDesk Pro v2.0 · {t('portfolio demo')}<br />{t('All records are synthetic.')}</div>
+      </aside>
+      <main className="main">
+        <div className="appbar no-print">
+          <button className="burger" onClick={() => setMenu(!menu)} aria-label="Menu"><span /><span /><span /></button>
+          <div className="spacer" />
+          <span className={`pill ${online ? 'on' : 'off'}`} title={t('Works offline: your data is stored in this browser')}><Icon name="wifi" size={14} /> {online ? t('Online') : t('Offline mode: all changes are saved on this device')}</span>
+          <LangSwitch />
+          <div className="whoami"><Avatar name={u.name} /><div><b>{pick(u, 'name')}</b><small>{pick(u, 'title')}</small></div></div>
+          <button className="chip" onClick={signOut}><Icon name="out" size={15} /> {t('Sign out')}</button>
+        </div>
+        <Routes>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/patients" element={guard('patients.view', <Patients />)} />
+          <Route path="/patients/:id" element={guard('patients.view', <PatientFile />)} />
+          <Route path="/appointments" element={guard('appointments.manage', <Appointments />)} />
+          <Route path="/notify" element={guard('appointments.manage', <Notify />)} />
+          <Route path="/accounts" element={(can('billing.view') || can('reports.view')) ? <Accounts /> : <Navigate to="/" replace />} />
+          <Route path="/team" element={guard('team.manage', <Team />)} />
+          <Route path="/trash" element={guard('trash.manage', <Trash />)} />
+          <Route path="/log" element={guard('log.view', <ActivityLog />)} />
+          <Route path="/settings" element={guard('settings.edit', <Settings />)} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+    </div>
+  );
+}

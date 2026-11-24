@@ -1,0 +1,95 @@
+export const uid = (p = 'x') => p + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+export const pad = (n) => String(n).padStart(2, '0');
+export const dkey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const today = () => dkey(new Date());
+export const addDays = (key, n) => { const d = new Date(key + 'T12:00:00'); d.setDate(d.getDate() + n); return dkey(d); };
+export const monthKey = (key) => key.slice(0, 7);
+export const nowHM = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+
+export function money(v, lang = 'en') {
+  const n = Math.round((v || 0) * 100) / 100;
+  return new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-EG', { style: 'currency', currency: 'EGP', maximumFractionDigits: 0 }).format(n);
+}
+export function fmtDate(key, lang = 'en') {
+  if (!key) return '-';
+  return new Date(key.length > 10 ? key : key + 'T12:00:00').toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+export function fmtDay(key, lang = 'en') {
+  return new Date(key + 'T12:00:00').toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+export function fmtTs(ts, lang = 'en') {
+  return new Date(ts).toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+export function ageOf(birth) {
+  if (!birth) return '';
+  const b = new Date(birth), n = new Date();
+  let a = n.getFullYear() - b.getFullYear();
+  if (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) a--;
+  return a;
+}
+
+// ---- invoice maths (whole EGP, VAT 14%) ----
+export const VAT = 0.14;
+export function invoiceTotals(inv) {
+  const sub = (inv.items || []).reduce((s, i) => s + (Number(i.qty) || 0) * (Number(i.price) || 0), 0);
+  const disc = Math.min(sub, Number(inv.discount) || 0);
+  const vat = Math.round((sub - disc) * VAT * 100) / 100;
+  const total = Math.round((sub - disc + vat) * 100) / 100;
+  const paid = (inv.payments || []).reduce((s, p) => s + Number(p.amount || 0), 0);
+  const due = Math.round((total - paid) * 100) / 100;
+  return { sub, disc, vat, total, paid, due, status: due <= 0.009 ? 'paid' : paid > 0 ? 'partial' : 'unpaid' };
+}
+// split an amount into N installments, one per month, remainder on the first
+export function makePlan(total, n, startKey, uidf) {
+  const base = Math.floor((total / n) * 100) / 100;
+  const first = Math.round((total - base * (n - 1)) * 100) / 100;
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(startKey + 'T12:00:00'); d.setMonth(d.getMonth() + i);
+    return { id: uidf('in'), due: dkey(d), amount: i === 0 ? first : base, paidAt: null };
+  });
+}
+
+// ---- scheduling ----
+export const timeToMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+export const minToTime = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+export function isWorkingDay(doc, key) { return (doc.days || [6, 0, 1, 2, 3, 4]).includes(new Date(key + 'T12:00:00').getDay()); }
+export function allSlots(doc) {
+  const out = []; for (let m = timeToMin(doc.start); m + doc.slot <= timeToMin(doc.end); m += doc.slot) out.push(minToTime(m));
+  return out;
+}
+export const live = (a) => !a.deleted && a.status !== 'cancelled';
+export function takenSet(appts, doctorId, date) {
+  return new Set(appts.filter((a) => live(a) && a.status !== 'declined' && a.doctorId === doctorId && a.date === date).map((a) => a.time));
+}
+export function freeSlots(doc, date, appts) {
+  if (!doc || !isWorkingDay(doc, date)) return [];
+  const taken = takenSet(appts, doc.id, date);
+  const isToday = date === today(); const nowM = timeToMin(nowHM());
+  return allSlots(doc).filter((t) => !taken.has(t) && (!isToday || timeToMin(t) > nowM + 15));
+}
+
+// ---- messages (confirmation / reminder), Arabic or English ----
+export function messageText(kind, lang, { patient, doctor, appt, clinic }) {
+  const when = fmtDay(appt.date, lang) + (lang === 'ar' ? ' الساعة ' : ' at ') + appt.time;
+  const dn = lang === 'ar' ? doctor.nameAr : doctor.name;
+  const cn = lang === 'ar' ? clinic.nameAr : clinic.name;
+  if (lang === 'ar') {
+    const hi = `أهلاً ${patient}،`;
+    if (kind === 'reminder') return `${hi} تذكير بموعدك في ${cn} مع ${dn} ${when}. رقم الحجز ${appt.ref}. لو مش هتقدر تيجي رجاءً ابلغنا.`;
+    if (kind === 'declined') return `${hi} للأسف مش هنقدر نؤكد الموعد المطلوب في ${cn}. ممكن تختار وقت تاني من صفحة الحجز؟`;
+    return `${hi} تم تأكيد حجزك في ${cn} مع ${dn} ${when}. رقم الحجز ${appt.ref}. في انتظارك!`;
+  }
+  const hi = `Hello ${patient},`;
+  if (kind === 'reminder') return `${hi} a reminder of your appointment at ${cn} with ${dn} on ${when}. Booking ref ${appt.ref}. Please tell us if you cannot make it.`;
+  if (kind === 'declined') return `${hi} sorry, we could not confirm the requested time at ${cn}. Could you pick another slot on the booking page?`;
+  return `${hi} your appointment at ${cn} with ${dn} on ${when} is confirmed. Booking ref ${appt.ref}. See you soon!`;
+}
+export const waLink = (phone, text) => `https://wa.me/${String(phone).replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
+export const smsLink = (phone, text) => `sms:${String(phone).replace(/[^\d+]/g, '')}?body=${encodeURIComponent(text)}`;
+
+export function downloadCSV(name, rows) {
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const blob = new Blob(['\ufeff' + rows.map((r) => r.map(esc).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}

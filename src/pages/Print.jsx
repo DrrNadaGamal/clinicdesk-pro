@@ -1,0 +1,83 @@
+import { useT } from '../i18n.jsx';
+import { Icon, Modal } from '../ui.jsx';
+import { ageOf, invoiceTotals } from '../util.js';
+
+function Letterhead({ clinic, doctor }) {
+  const { t, lang, pick } = useT();
+  return (
+    <header className="lh">
+      <div className="lh-mark"><Icon name="plus" size={26} /></div>
+      <div className="lh-main">
+        <h2>{lang === 'ar' ? clinic.nameAr : clinic.name}</h2>
+        <p>{lang === 'ar' ? clinic.taglineAr : clinic.tagline}</p>
+      </div>
+      {doctor && <div className="lh-doc"><b>{pick(doctor, 'name')}</b><span>{pick(doctor, 'specialty')}</span><span>{t('Room')} {doctor.room}</span></div>}
+    </header>
+  );
+}
+function Footer({ clinic }) {
+  const { t, lang } = useT();
+  return <footer className="lf"><span>{lang === 'ar' ? clinic.addressAr : clinic.address}</span><span>{clinic.phone}</span><span className="tiny">{t('Demo document with synthetic data')}</span></footer>;
+}
+
+export function PrescriptionModal({ visit, patient, doctor, clinic, onClose }) {
+  const { t, date } = useT();
+  return (
+    <Modal title={t('Prescription')} onClose={onClose} wide foot={<><button className="btn" onClick={onClose}>{t('Close')}</button><button className="btn primary" onClick={() => window.print()}><Icon name="print" size={16} /> {t('Print / save as PDF')}</button></>}>
+      <div className="print-area sheet">
+        <Letterhead clinic={clinic} doctor={doctor} />
+        <div className="rx-meta">
+          <div><span>{t('Patient')}</span><b>{patient.name}</b></div>
+          <div><span>{t('Age')}</span><b>{ageOf(patient.birth)}</b></div>
+          <div><span>{t('File no.')}</span><b>{patient.fileNo}</b></div>
+          <div><span>{t('Date')}</span><b>{date(visit.date)}</b></div>
+        </div>
+        {patient.allergies && <div className="rx-allergy">{t('Allergy')}: {patient.allergies}</div>}
+        {visit.diagnosis && <p className="rx-dx"><span>{t('Diagnosis')}</span> {visit.diagnosis}</p>}
+        <div className="rx-sym">℞</div>
+        <ol className="rx-list">
+          {(visit.rx || []).length === 0 && <li className="muted">{t('No medications.')}</li>}
+          {(visit.rx || []).map((r, i) => <li key={i}><b dir="ltr">{r.name}</b><span>{[r.dose, r.freq, r.days ? `${r.days} ${t('days')}` : ''].filter(Boolean).join(' · ')}</span></li>)}
+        </ol>
+        {visit.advice && <p className="rx-note"><span>{t('Advice')}</span> {visit.advice}</p>}
+        <div className="rx-sign"><div className="line" /><span>{t('Doctor signature and stamp')}</span></div>
+        <Footer clinic={clinic} />
+      </div>
+    </Modal>
+  );
+}
+
+export function InvoicePrint({ invoice, patient, clinic }) {
+  const { t, date, money } = useT(); const tot = invoiceTotals(invoice);
+  return (
+    <div className="print-area sheet">
+      <Letterhead clinic={clinic} />
+      <div className="rx-meta">
+        <div><span>{t('Invoice')}</span><b>{invoice.no}</b></div>
+        <div><span>{t('Patient')}</span><b>{patient?.name}</b></div>
+        <div><span>{t('Date')}</span><b>{date(invoice.date)}</b></div>
+        <div><span>{t('Status')}</span><b>{t(tot.status === 'paid' ? 'Paid' : tot.status === 'partial' ? 'Partly paid' : 'Unpaid')}</b></div>
+      </div>
+      <table className="tbl inv">
+        <thead><tr><th>{t('Description')}</th><th>{t('Qty')}</th><th>{t('Price')}</th><th>{t('Amount')}</th></tr></thead>
+        <tbody>{invoice.items.map((i, k) => <tr key={k}><td>{i.desc}</td><td>{i.qty}</td><td>{money(i.price)}</td><td>{money(i.qty * i.price)}</td></tr>)}</tbody>
+      </table>
+      <div className="totals">
+        <div><span>{t('Subtotal')}</span><b>{money(tot.sub)}</b></div>
+        {tot.disc > 0 && <div><span>{t('Discount')}</span><b>-{money(tot.disc)}</b></div>}
+        <div><span>{t('VAT 14%')}</span><b>{money(tot.vat)}</b></div>
+        <div className="big"><span>{t('Total')}</span><b>{money(tot.total)}</b></div>
+        <div><span>{t('Paid')}</span><b>{money(tot.paid)}</b></div>
+        <div className="big"><span>{t('Balance due')}</span><b>{money(tot.due)}</b></div>
+      </div>
+      {invoice.plan && (
+        <>
+          <h4>{t('Installment plan')}</h4>
+          <table className="tbl inv"><thead><tr><th>#</th><th>{t('Due date')}</th><th>{t('Amount')}</th><th>{t('Status')}</th></tr></thead>
+            <tbody>{invoice.plan.installments.map((x, k) => <tr key={x.id}><td>{k + 1}</td><td>{date(x.due)}</td><td>{money(x.amount)}</td><td>{x.paidAt ? t('Paid') : t('Due')}</td></tr>)}</tbody></table>
+        </>
+      )}
+      <Footer clinic={clinic} />
+    </div>
+  );
+}

@@ -1,0 +1,211 @@
+// Deterministic synthetic demo data (no real people). Dates are relative to today so the demo always looks current.
+import { dkey, addDays, today, uid, makePlan, invoiceTotals, allSlots, isWorkingDay, pad } from './util.js';
+
+function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+export const SERVICES = {
+  consult: { en: 'Consultation', ar: 'كشف', price: 300 },
+  follow: { en: 'Follow-up', ar: 'متابعة', price: 150 },
+  vacc: { en: 'Vaccination', ar: 'تطعيم', price: 200 },
+  clean: { en: 'Dental cleaning', ar: 'تنظيف أسنان', price: 400 },
+  fill: { en: 'Filling', ar: 'حشو', price: 600 },
+  rct: { en: 'Root canal', ar: 'علاج عصب', price: 1800 },
+  xray: { en: 'X-ray', ar: 'أشعة', price: 150 },
+  skin: { en: 'Skin check', ar: 'فحص جلدية', price: 350 },
+  ecg: { en: 'ECG', ar: 'رسم قلب', price: 250 },
+};
+
+export const DEFAULT_PERMS = {
+  admin: Object.fromEntries(['patients.view', 'patients.edit', 'clinical.view', 'clinical.edit', 'appointments.manage', 'billing.view', 'billing.edit', 'reports.view', 'trash.manage', 'team.manage', 'log.view', 'settings.edit'].map((p) => [p, true])),
+  doctor: { 'patients.view': true, 'patients.edit': true, 'clinical.view': true, 'clinical.edit': true, 'appointments.manage': true },
+  receptionist: { 'patients.view': true, 'patients.edit': true, 'appointments.manage': true, 'billing.view': true, 'billing.edit': true },
+  accountant: { 'patients.view': true, 'billing.view': true, 'billing.edit': true, 'reports.view': true, 'log.view': true },
+};
+
+const DOCTORS = [
+  { id: 'd1', name: 'Dr. Salma Hassan', nameAr: 'د. سلمى حسن', specialty: 'Pediatrics', specialtyAr: 'طب الأطفال', room: '101', fee: 300, color: '#0e7c7b', services: ['consult', 'follow', 'vacc'], start: '10:00', end: '18:00', slot: 20 },
+  { id: 'd2', name: 'Dr. Omar Farouk', nameAr: 'د. عمر فاروق', specialty: 'Dentistry', specialtyAr: 'طب الأسنان', room: '102', fee: 350, color: '#2b6cb0', services: ['consult', 'clean', 'fill', 'rct', 'xray'], start: '10:00', end: '18:00', slot: 30 },
+  { id: 'd3', name: 'Dr. Mariam Adel', nameAr: 'د. مريم عادل', specialty: 'Dermatology', specialtyAr: 'الجلدية', room: '103', fee: 350, color: '#b97a0d', services: ['consult', 'follow', 'skin'], start: '12:00', end: '20:00', slot: 20 },
+  { id: 'd4', name: 'Dr. Karim Nabil', nameAr: 'د. كريم نبيل', specialty: 'Internal Medicine', specialtyAr: 'باطنة', room: '104', fee: 300, color: '#7a4fd0', services: ['consult', 'follow', 'ecg'], start: '11:00', end: '19:00', slot: 20 },
+].map((d) => ({ ...d, days: [6, 0, 1, 2, 3, 4] }));
+
+const USERS = [
+  { id: 'u1', name: 'Nada Gamal', nameAr: 'ندى جمال', role: 'admin', title: 'Clinic owner', titleAr: 'مالكة العيادة' },
+  { id: 'u2', name: 'Dr. Omar Farouk', nameAr: 'د. عمر فاروق', role: 'doctor', doctorId: 'd2', title: 'Dentist', titleAr: 'طبيب أسنان' },
+  { id: 'u3', name: 'Hana Mostafa', nameAr: 'هنا مصطفى', role: 'receptionist', title: 'Receptionist', titleAr: 'استقبال' },
+  { id: 'u4', name: 'Tarek Salah', nameAr: 'طارق صلاح', role: 'accountant', title: 'Accountant', titleAr: 'محاسب' },
+];
+
+const FIRST = ['Ahmed', 'Mohamed', 'Mahmoud', 'Youssef', 'Omar', 'Ali', 'Hassan', 'Karim', 'Ziad', 'Adam', 'Malek', 'Yehia', 'Fatma', 'Mariam', 'Salma', 'Nour', 'Laila', 'Hana', 'Jana', 'Rana', 'Dina', 'Aya', 'Habiba', 'Farida', 'Malak', 'Judy'];
+const LAST = ['Hassan', 'Ibrahim', 'Salem', 'Fathy', 'Mansour', 'Zaki', 'Gamal', 'Soliman', 'Raafat', 'Khalil', 'Samy', 'Taha', 'Lotfy', 'Wahba', 'Darwish', 'Amer', 'Badr', 'Nasser'];
+const COMPLAINTS = [['Fever and sore throat', 'Acute tonsillitis'], ['Cough for 5 days', 'Upper respiratory infection'], ['Tooth pain, lower left', 'Dental caries'], ['Skin rash on arms', 'Contact dermatitis'], ['Routine check', 'No findings'], ['Stomach ache', 'Gastritis'], ['Headache', 'Tension headache'], ['Gum bleeding', 'Gingivitis'], ['Acne flare', 'Acne vulgaris'], ['Ear pain', 'Otitis media']];
+const DRUGS = [['Amoxicillin 250mg', '1 tab', 'every 8 hours', 7], ['Paracetamol syrup', '5 ml', 'when fever > 38', 3], ['Ibuprofen 400mg', '1 tab', 'after meals, twice daily', 3], ['Cetirizine 10mg', '1 tab', 'once daily', 5], ['Chlorhexidine mouthwash', '10 ml', 'twice daily', 7], ['Hydrocortisone 1% cream', 'thin layer', 'twice daily', 7], ['Omeprazole 20mg', '1 cap', 'before breakfast', 14]];
+
+// Draw a stylised, obviously synthetic dental radiograph with canvas.
+async function drawXray(kind, seedN) {
+  const r = rng(seedN);
+  const c = document.createElement('canvas'); c.width = kind === 'pano' ? 1400 : 700; c.height = kind === 'pano' ? 640 : 700;
+  const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 0, c.height); bg.addColorStop(0, '#2a2f33'); bg.addColorStop(1, '#0d0f11');
+  g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
+  g.filter = 'blur(2px)';
+  if (kind === 'pano') {
+    g.strokeStyle = 'rgba(200,205,210,.55)'; g.lineWidth = 46; g.beginPath(); g.ellipse(700, 560, 560, 330, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+    g.lineWidth = 34; g.beginPath(); g.ellipse(700, 70, 520, 250, 0, Math.PI * 0.1, Math.PI * 0.9); g.stroke();
+    for (let i = 0; i < 16; i++) {
+      const a = Math.PI * (1.12 + (i * 0.76) / 15);
+      const x = 700 + Math.cos(a) * 520, y = 560 + Math.sin(a) * 300;
+      g.fillStyle = `rgba(${225 + r() * 25},${228 + r() * 20},${230},${.82 + r() * .15})`;
+      g.beginPath(); g.roundRect(x - 22, y - 62, 44, 86, 16); g.fill();
+      g.fillStyle = 'rgba(120,125,130,.5)'; g.fillRect(x - 6, y - 4, 12, 70);
+    }
+    for (let i = 0; i < 16; i++) {
+      const a = Math.PI * (0.12 + (i * 0.76) / 15);
+      const x = 700 + Math.cos(a) * 500, y = 70 + Math.sin(a) * 240;
+      g.fillStyle = `rgba(${225 + r() * 25},${228 + r() * 20},${230},${.82 + r() * .15})`;
+      g.beginPath(); g.roundRect(x - 22, y - 24, 44, 86, 16); g.fill();
+    }
+    g.fillStyle = 'rgba(255,255,255,.95)'; g.fillRect(262, 460, 40, 34); // a filling
+  } else {
+    g.fillStyle = 'rgba(232,235,238,.9)'; g.beginPath(); g.roundRect(280, 150, 150, 220, 50); g.fill();
+    g.fillStyle = 'rgba(140,145,150,.55)'; g.beginPath(); g.moveTo(325, 360); g.lineTo(350, 600); g.lineTo(375, 360); g.fill();
+    g.fillStyle = 'rgba(20,22,24,.8)'; g.beginPath(); g.ellipse(355, 250, 26, 34, 0, 0, 7); g.fill();
+    g.fillStyle = 'rgba(210,214,218,.5)'; g.fillRect(0, 600, 700, 100);
+  }
+  g.filter = 'none';
+  g.fillStyle = 'rgba(255,255,255,.55)'; g.font = '22px sans-serif'; g.fillText('SYNTHETIC DEMO IMAGE - NOT A REAL PATIENT', 20, c.height - 18);
+  const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.82));
+  const t = document.createElement('canvas'); t.width = 240; t.height = Math.round((240 * c.height) / c.width);
+  t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+  return { blob, thumb: t.toDataURL('image/jpeg', 0.7), size: blob.size };
+}
+
+export async function seed({ save, putBlob, bulk }) {
+  const R = rng(20261125);
+  const pick = (a) => a[Math.floor(R() * a.length)];
+  const T = today();
+  const ids = { n: 0 }; const nid = (p) => `${p}${++ids.n}`;
+
+  await save('settings', {
+    id: 'main', version: 2,
+    clinic: { name: 'Sunrise Family Clinic', nameAr: 'عيادة الشروق للأسرة', tagline: 'Pediatrics · Dentistry · Dermatology · Internal Medicine', taglineAr: 'أطفال · أسنان · جلدية · باطنة', phone: '+20 2 0000 0000', address: '12 Example Street, Cairo (demo address)', addressAr: '١٢ شارع المثال، القاهرة (عنوان تجريبي)' },
+    users: USERS, perms: DEFAULT_PERMS, lang: 'en',
+  }, { pub: true });
+  await bulk('doctors', DOCTORS);
+
+  // patients
+  const patients = [];
+  for (let i = 0; i < 48; i++) {
+    const child = i % 3 === 0;
+    const by = new Date().getFullYear() - (child ? 2 + Math.floor(R() * 10) : 18 + Math.floor(R() * 52));
+    const p = { id: `p${i + 1}`, fileNo: `CD-${String(1001 + i)}`, name: `${pick(FIRST)} ${pick(LAST)}`, birth: `${by}-${pad(1 + Math.floor(R() * 12))}-${pad(1 + Math.floor(R() * 27))}`, sex: i % 2 ? 'F' : 'M', phone: `+20 10 0000 ${String(1000 + i * 7).slice(-4)}`, allergies: R() < 0.15 ? 'Penicillin' : '', createdAt: Date.now() - Math.floor(R() * 200) * 86400000, child };
+    patients.push(p);
+  }
+  // make the very first patients readable demo stars
+  patients[0].name = 'Youssef Mansour'; patients[1].name = 'Laila Hassan'; patients[2].name = 'Adam Ibrahim'; patients[3].name = 'Nour Salem';
+  patients[0].child = true; patients[0].birth = `${new Date().getFullYear() - 6}-03-14`; patients[2].birth = `${new Date().getFullYear() - 34}-07-02`; patients[2].child = false;
+
+  // 40 days of history + 10 ahead
+  const appts = []; const visits = []; const invoices = [];
+  let invNo = 1000;
+  for (let off = -180; off <= 10; off++) {
+    const date = addDays(T, off);
+    for (const d of DOCTORS) {
+      if (!isWorkingDay(d, date)) continue;
+      const slots = allSlots(d); const used = new Set();
+      const n = off === 0 ? 7 : off < 0 ? 3 + Math.floor(R() * 3) : 2 + Math.floor(R() * 3);
+      if (off < -45 && R() < 0.15) continue;
+      for (let k = 0; k < n; k++) {
+        const t = slots[Math.floor(R() * slots.length)]; if (used.has(t)) continue; used.add(t);
+        const p = pick(patients); const svc = pick(d.services);
+        let status = 'scheduled';
+        if (off < 0) status = R() < 0.82 ? 'completed' : R() < 0.5 ? 'no_show' : 'cancelled';
+        const a = { id: nid('a'), ref: 'CD-' + (100000 + ids.n * 37).toString(36).toUpperCase().slice(-5), patientId: p.id, doctorId: d.id, date, time: t, service: svc, status, source: R() < 0.3 ? 'online' : 'staff', createdAt: Date.now() - 86400000 * (Math.abs(off) + 2) };
+        appts.push(a);
+        if (status === 'completed') {
+          const cmp = pick(COMPLAINTS); const safe = (x) => (x && p.allergies === 'Penicillin' && /^Amoxicillin/.test(x[0]) ? DRUGS[1] : x); const drug = safe(pick(DRUGS)); const drug2 = R() < 0.4 ? safe(pick(DRUGS)) : null;
+          const v = { id: nid('v'), patientId: p.id, doctorId: d.id, apptId: a.id, date, complaint: cmp[0], diagnosis: cmp[1], notes: 'Examined, advice given. Return if symptoms persist.', rx: [drug, drug2].filter(Boolean).map(([name, dose, freq, days]) => ({ name, dose, freq, days })) };
+          if (p.id !== 'p1' && R() < 0.7 && p.birth) { const ageY = new Date().getFullYear() - Number(p.birth.slice(0, 4)); if (ageY < 14) { v.weight = Math.round((3.4 + ageY * 2.9 + (off + 45) * 0.01 + R()) * 10) / 10; v.height = Math.round(50 + ageY * 6 + R() * 4); } }
+          visits.push(v);
+          const s = SERVICES[svc].price;
+          const inv = { id: nid('i'), no: 'INV-' + ++invNo, patientId: p.id, apptId: a.id, date, items: [{ desc: SERVICES[svc].en, qty: 1, price: s }], discount: 0, payments: [], plan: null };
+          const tot = invoiceTotals(inv).total;
+          const roll = R();
+          if (svc === 'rct' || (svc === 'fill' && roll < 0.4)) {
+            // installment plan: first installment paid, later ones on schedule
+            const n3 = 3; const plan = makePlan(tot, n3, date, nid);
+            plan.forEach((ins, i2) => { if (ins.due <= T && (i2 === 0 || R() < 0.7)) { ins.paidAt = ins.due; inv.payments.push({ id: nid('y'), date: ins.due, amount: ins.amount, method: i2 % 2 ? 'cash' : 'card', installmentId: ins.id }); } });
+            inv.plan = { installments: plan };
+          } else if (roll < 0.82 || off < -20) inv.payments.push({ id: nid('y'), date, amount: tot, method: pick(['cash', 'cash', 'card', 'wallet']) });
+          else if (roll < 0.9) inv.payments.push({ id: nid('y'), date, amount: Math.round(tot / 2), method: 'cash' });
+          invoices.push(inv);
+        }
+      }
+    }
+  }
+  // today's live queue: assign statuses and queue numbers
+  const todays = appts.filter((a) => a.date === T).sort((a, b) => a.time.localeCompare(b.time));
+  const qn = {};
+  const per = {};
+  todays.forEach((a) => {
+    const k = per[a.doctorId] = (per[a.doctorId] || 0) + 1; // k-th appointment of this doctor today
+    a.status = k === 1 ? 'completed' : k === 2 ? 'in_progress' : k <= 4 ? 'checked_in' : 'scheduled';
+    if (k <= 4) a.queueNo = k;
+  });
+  // pending online requests (new patients, no file yet)
+  [['Ibrahim Wael', '+20 11 0000 2201', 1, 'd1', 'consult'], ['Sara Kamel', '+20 11 0000 2202', 1, 'd3', 'skin'], ['Mostafa Gad', '+20 11 0000 2203', 2, 'd2', 'clean']].forEach(([name, phone, plus, did, svc], i) => {
+    const doc = DOCTORS.find((d) => d.id === did); let date = addDays(T, plus); while (!isWorkingDay(doc, date)) date = addDays(date, 1);
+    const slots = allSlots(doc); const taken = new Set(appts.filter((a) => a.doctorId === did && a.date === date).map((a) => a.time));
+    const time = slots.find((s, j) => !taken.has(s) && j > 2 + i);
+    appts.push({ id: nid('a'), ref: 'CD-ON' + (10 + i), patientId: null, guest: { name, phone }, doctorId: did, date, time, service: svc, status: 'pending', source: 'online', createdAt: Date.now() - 3600000 * (i + 1) });
+  });
+  // hand-written demo stories so the showcase patients always have rich files
+  const Y = new Date().getFullYear();
+  [[-70, 17.8, 112, 'Fever and sore throat', 'Acute tonsillitis', [['Amoxicillin 250mg', '1 tab', 'every 8 hours', 7], ['Paracetamol syrup', '5 ml', 'when fever > 38', 3]]],
+   [-35, 18.4, 114, 'Cough for 5 days', 'Upper respiratory infection', [['Cetirizine 10mg', '5 ml', 'once daily', 5]]],
+   [-9, 18.9, 115, 'Routine check and vaccination', 'Healthy, vaccine given', []]].forEach(([off, w, h, c, dx, rx], i) => {
+    visits.push({ id: 'vs1' + i, patientId: 'p1', doctorId: 'd1', date: addDays(T, off), complaint: c, diagnosis: dx, notes: 'Examined, advice given. Return if symptoms persist.', weight: w, height: h, advice: 'Plenty of fluids and rest.', rx: rx.map(([name, dose, freq, days]) => ({ name, dose, freq, days })) });
+  });
+  [[-30, 'Tooth pain, lower left', 'Irreversible pulpitis, tooth 36', [['Ibuprofen 400mg', '1 tab', 'after meals, twice daily', 3], ['Amoxicillin 250mg', '1 tab', 'every 8 hours', 5]]],
+   [-14, 'Follow-up after root canal', 'Root canal completed, tooth 36', [['Chlorhexidine mouthwash', '10 ml', 'twice daily', 7]]]].forEach(([off, c, dx, rx], i) => {
+    visits.push({ id: 'vs3' + i, patientId: 'p3', doctorId: 'd2', date: addDays(T, off), complaint: c, diagnosis: dx, notes: 'See dental chart and X-rays.', advice: 'Avoid chewing on the treated side for 24 hours.', rx: rx.map(([name, dose, freq, days]) => ({ name, dose, freq, days })) });
+  });
+  patients[0].allergies = 'Peanuts';
+  await bulk('patients', patients.map(({ child, ...rest }) => rest));
+  await bulk('appointments', appts); await bulk('visits', visits); await bulk('invoices', invoices);
+
+  // expenses, six months back
+  const CATS = [['Rent', 12000, 12000], ['Salaries', 21000, 24000], ['Supplies', 3000, 6000], ['Utilities', 2000, 3200], ['Lab fees', 1000, 3500], ['Marketing', 500, 2000], ['Equipment', 1000, 8000]];
+  const expenses = [];
+  for (let m = 0; m < 6; m++) {
+    const base = new Date(); base.setDate(1); base.setMonth(base.getMonth() - m);
+    CATS.forEach(([cat, lo, hi], ci) => {
+      if (hi === 0 || (cat === 'Equipment' && R() < 0.6)) return;
+      const day = m === 0 ? Math.min(new Date().getDate(), 1 + ci * 3) : 1 + ci * 3;
+      const d = new Date(base.getFullYear(), base.getMonth(), day);
+      if (dkey(d) > T) return;
+      expenses.push({ id: `e${m}${ci}`, date: dkey(d), category: cat, desc: `${cat} (${d.toLocaleString('en', { month: 'long' })})`, amount: Math.round((lo + R() * (hi - lo)) / 50) * 50 });
+    });
+  }
+  await bulk('expenses', expenses);
+
+  // dental charts + synthetic X-rays for a few patients
+  const charts = {
+    p3: { '16': 'cavity', '26': 'filled', '36': 'rootcanal', '46': 'crown', '18': 'missing', '28': 'missing', '11': 'filled' },
+    p2: { '14': 'filled', '24': 'cavity', '37': 'implant', '48': 'missing' },
+    p4: { '12': 'cavity', '21': 'crown', '45': 'filled' },
+  };
+  for (const [pid, teeth] of Object.entries(charts)) {
+    const map = {}; for (const [k, c] of Object.entries(teeth)) map[k] = { cond: c, note: c === 'cavity' ? 'Needs filling next visit' : '' };
+    await save('dental', { id: pid, teeth: map, history: [{ ts: Date.now() - 86400000 * 12, tooth: Object.keys(map)[0], cond: Object.values(teeth)[0], by: 'Dr. Omar Farouk' }] }, { pub: true });
+  }
+  const files = [['p3', 'pano', 'Panoramic X-ray', 'xray', 11], ['p3', 'peri', 'Periapical, tooth 36 (after root canal)', 'xray', 12], ['p2', 'pano', 'Panoramic X-ray', 'xray', 13], ['p4', 'peri', 'Periapical, tooth 12', 'xray', 14]];
+  for (const [pid, kind, title, k2, sd] of files) {
+    try {
+      const x = await drawXray(kind, sd); const id = nid('f');
+      await putBlob(id, x.blob);
+      await save('attachments', { id, patientId: pid, kind: k2, title, date: addDays(T, -sd * 2), mime: 'image/jpeg', thumb: x.thumb, size: x.size, by: 'Dr. Omar Farouk' }, { pub: true });
+    } catch (e) { console.warn('xray seed failed', e); }
+  }
+  await save('activity', { ts: Date.now() - 600000, user: 'System', role: 'system', action: 'demo data created', entity: 'system', label: 'synthetic clinic' }, { pub: true });
+}
