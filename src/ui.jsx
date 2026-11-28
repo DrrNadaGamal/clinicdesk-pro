@@ -77,9 +77,11 @@ export function Line({ points, height = 150, unit = '', color = '#0e7c7b' }) {
   const xs = points.map((p) => p.x), ys = points.map((p) => p.y);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y1 = Math.max(...ys) * 1.1, y0 = Math.min(...ys) * 0.9;
   const X = (v) => P.l + ((v - x0) / (x1 - x0 || 1)) * (W - P.l - P.r), Y = (v) => P.t + (1 - (v - y0) / (y1 - y0 || 1)) * (H - P.t - P.b);
+  const small = y1 - y0 < 5; // sub-unit scales (e.g. ABI 0.6-1.0) need decimals, not rounding
+  const fmtY = (v) => (small ? Math.round(v * 100) / 100 : Math.round(v));
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} className="chart" direction="ltr">
-      {[y0, (y0 + y1) / 2, y1].map((v, i) => <g key={i}><line x1={P.l} x2={W - P.r} y1={Y(v)} y2={Y(v)} stroke="#e6edf1" /><text x={P.l - 6} y={Y(v) + 4} fontSize="10" fill="#8aa0ad" textAnchor="end">{Math.round(v)}{unit}</text></g>)}
+      {[y0, (y0 + y1) / 2, y1].map((v, i) => <g key={i}><line x1={P.l} x2={W - P.r} y1={Y(v)} y2={Y(v)} stroke="#e6edf1" /><text x={P.l - 6} y={Y(v) + 4} fontSize="10" fill="#8aa0ad" textAnchor="end">{fmtY(v)}{unit}</text></g>)}
       <polyline fill="none" stroke={color} strokeWidth="2.4" strokeLinejoin="round" points={points.map((p) => `${X(p.x)},${Y(p.y)}`).join(' ')} />
       {points.map((p, i) => <g key={i}><circle cx={X(p.x)} cy={Y(p.y)} r="3.6" fill="#fff" stroke={color} strokeWidth="2" />{(points.length < 6 || i % 2 === 0) && <text x={X(p.x)} y={H - 6} fontSize="9" fill="#8aa0ad" textAnchor="middle">{p.label}</text>}</g>)}
     </svg>

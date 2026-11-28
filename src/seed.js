@@ -178,6 +178,18 @@ export async function seed({ save, putBlob, bulk }) {
   [[-100, 142], [-64, 134], [-28, 126]].forEach(([off, bp], i) => {
     visits.push({ id: 'vs2' + i, patientId: 'p2', doctorId: 'd4', date: addDays(T, off), complaint: 'Headache', diagnosis: 'Hypertension follow-up', notes: 'Blood pressure improving on current treatment.', measurements: [{ name: 'Blood pressure (systolic)', value: bp, unit: 'mmHg' }], rx: [{ name: 'Amlodipine 5mg', dose: '1 tab', freq: 'once daily', days: 30 }] });
   });
+  // a vascular surgery story: PAD, ABI trend, two cath-lab procedures (fake data)
+  patients[5].name = 'Samy Raafat'; patients[5].child = false; patients[5].sex = 'M'; patients[5].birth = `${new Date().getFullYear() - 58}-02-11`;
+  [[-160, 0.65, 1.2], [-120, 0.68, null], [-60, 0.9, null], [-14, 0.92, 1.4]].forEach(([off, abi, cr], i) => {
+    const ms = [{ name: 'ABI (right)', value: abi, unit: '' }, { name: 'ABI (left)', value: 0.95, unit: '' }];
+    if (cr) ms.push({ name: 'Creatinine', value: cr, unit: 'mg/dL' });
+    visits.push({ id: 'vs6' + i, patientId: 'p6', doctorId: 'd4', date: addDays(T, off), complaint: i === 0 ? 'Leg pain when walking' : 'Vascular follow-up', diagnosis: 'Peripheral arterial disease', notes: i < 2 ? 'Claudication on exertion; ABI measured.' : 'Post-stent follow-up; walking distance improved.', measurements: ms, rx: [{ name: 'Cilostazol 100mg', dose: '1 tab', freq: 'twice daily', days: 30 }] });
+  });
+  await save('vascular', { id: 'p6', vessels: { iliac_r: { cond: 'stent', note: 'Stent placed, good flow after' }, femoral_r: { cond: 'severe', note: '' }, tibial_l: { cond: 'mild', note: '' } }, history: [{ ts: Date.now() - 86400000 * 75, seg: 'iliac_r', cond: 'stent', by: 'Dr. Karim Nabil' }] }, { pub: true });
+  await bulk('procedures', [
+    { id: 'pr61', patientId: 'p6', doctorId: 'd4', date: addDays(T, -95), type: 'diagnostic_cath', status: 'completed', access: 'femoral_r', vessel: 'iliac_r', stenosis: 80, contrastMl: 120, creatinine: 1.3, egfr: 58, anticoag: 'Aspirin', hematoma: 'none', pulses: 'reduced', nextVisit: addDays(T, -80), notes: 'Short focal lesion in the right common iliac.' },
+    { id: 'pr62', patientId: 'p6', doctorId: 'd4', date: addDays(T, -75), type: 'stent', status: 'completed', access: 'femoral_r', vessel: 'iliac_r', stenosis: 80, contrastMl: 90, creatinine: 1.4, egfr: 55, anticoag: 'Aspirin + Clopidogrel', hematoma: 'small', pulses: 'present', nextVisit: addDays(T, 16), notes: 'Stent deployed, good distal flow. Small puncture-site hematoma, observed.' },
+  ]);
   patients[0].allergies = 'Peanuts';
   await bulk('patients', patients.map(({ child, ...rest }) => rest));
   await bulk('appointments', appts); await bulk('visits', visits); await bulk('invoices', invoices);

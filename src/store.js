@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { uid } from './util.js';
 
 const DB_NAME = 'clinicdesk-pro';
-export const STORES = ['patients', 'doctors', 'appointments', 'visits', 'invoices', 'expenses', 'attachments', 'dental', 'activity', 'outbox', 'settings'];
+export const STORES = ['patients', 'doctors', 'appointments', 'visits', 'invoices', 'expenses', 'attachments', 'dental', 'procedures', 'vascular', 'activity', 'outbox', 'settings'];
 let db = null;
 let state = { ready: false, session: null };
 const subs = new Set();
@@ -17,8 +17,8 @@ export const useData = () => useSyncExternalStore(subscribe, getState);
 
 function openDB() {
   return new Promise((res, rej) => {
-    const r = indexedDB.open(DB_NAME, 1);
-    r.onupgradeneeded = () => { [...STORES, 'blobs'].forEach((s) => r.result.createObjectStore(s, { keyPath: 'id' })); };
+    const r = indexedDB.open(DB_NAME, 2);
+    r.onupgradeneeded = () => { const d = r.result; [...STORES, 'blobs'].forEach((s) => { if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: 'id' }); }); };
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
   });
@@ -42,7 +42,7 @@ export const PERMS = [
   'patients.view', 'patients.edit', 'clinical.view', 'clinical.edit', 'appointments.manage',
   'billing.view', 'billing.edit', 'reports.view', 'trash.manage', 'team.manage', 'log.view', 'settings.edit',
 ];
-const STORE_PERM = { visits: 'clinical.edit', attachments: 'clinical.edit', dental: 'clinical.edit', invoices: 'billing.edit', expenses: 'billing.edit', patients: 'patients.edit', doctors: 'settings.edit' };
+const STORE_PERM = { visits: 'clinical.edit', attachments: 'clinical.edit', dental: 'clinical.edit', procedures: 'clinical.edit', vascular: 'clinical.edit', invoices: 'billing.edit', expenses: 'billing.edit', patients: 'patients.edit', doctors: 'settings.edit' };
 export function can(perm, s = state) {
   const u = s.session; if (!u || !s.settings) return false;
   return !!(s.settings.perms[u.role] || {})[perm];

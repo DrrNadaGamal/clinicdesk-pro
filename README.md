@@ -17,6 +17,7 @@ An offline-first, bilingual (English and Arabic, right to left) clinic managemen
 | **Patient file** | Visit timeline with diagnosis and notes, weight and height growth charts, allergies with a drug-allergy warning when prescribing. |
 | **Diagnosis groups** | Patients are grouped automatically by the diagnosis written on each visit (spelling- and case-insensitive). Open a group to see its patients with phone, visit count and last visit; patient search also matches diagnoses. |
 | **Measurement trends** | Any numeric measurement recorded on a visit (blood pressure, blood sugar, visual acuity…) becomes a trend chart in the patient's Trends tab, with latest and first values. Weight and height are included. |
+| **Vascular & cath** | Inside the same patient file: an interactive arterial map (15 segments, click a vessel to mark normal, mild/severe stenosis, occlusion, bypass or stent, with a note and change history), a procedures list (type, date, vessel, side, access site, contrast volume, anticoagulation, outcome), and vascular visit fields (doppler ABI right/left, creatinine, eGFR) whose values also flow into the Trends charts. Additive to the dental record, same design. |
 | **Photos and X-rays** | Upload images or PDFs to a patient's file (resized, stored locally). Viewer with brightness, contrast, invert and zoom. |
 | **Dental chart** | Interactive 32-tooth chart (FDI numbering): healthy, cavity, filling, crown, root canal, implant, missing, a note per tooth and a change history. |
 | **Branded prescription** | Clinic letterhead, doctor, patient, allergy line, medicines, advice, signature box. Print or save as PDF, in Arabic or English. |
@@ -25,9 +26,9 @@ An offline-first, bilingual (English and Arabic, right to left) clinic managemen
 | **Recycle bin and activity log** | Deletes are soft (patients, visits, invoices, expenses, files, appointments) and can be restored. Every action is logged with who and when. |
 | **Offline** | A service worker caches the whole app. After the first load it opens and works with no connection; data is saved on the device. It can be installed from the browser menu. |
 
-| Dental chart | Photos and X-rays | Profit report |
-|---|---|---|
-| ![Dental](docs/dental.png) | ![Files](docs/xrays.png) | ![Profit](docs/profit.png) |
+| Arterial map | Dental chart | Photos and X-rays | Profit report |
+|---|---|---|---|
+| ![Vascular](docs/vascular.png) | ![Dental](docs/dental.png) | ![Files](docs/xrays.png) | ![Profit](docs/profit.png) |
 
 | Prescription | Arabic (RTL) | Phone booking |
 |---|---|---|
