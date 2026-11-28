@@ -6,10 +6,12 @@ import { Modal, Icon, Avatar, Badge, Field, Empty, Line } from '../ui.jsx';
 import { PatientForm } from './Patients.jsx';
 import Dental from './Dental.jsx';
 import Vascular from './Vascular.jsx';
+import Pediatrics from './Pediatrics.jsx';
 import FilesTab from './FilesTab.jsx';
 import InvoiceModal from './InvoiceModal.jsx';
 import { PrescriptionModal } from './Print.jsx';
 import { ageOf, invoiceTotals, measurementSeries, today, uid, waLink } from '../util.js';
+import { ageInMonths } from '../growth.js';
 
 const MEASURES = ['Blood pressure (systolic)', 'Blood pressure (diastolic)', 'Fasting blood sugar', 'Random blood sugar', 'Visual acuity (right)', 'Visual acuity (left)', 'Heart rate', 'Temperature', 'Oxygen saturation', 'ABI (right)', 'ABI (left)', 'Creatinine', 'eGFR'];
 
@@ -38,6 +40,7 @@ function VisitForm({ patient, visit, onClose }) {
         <Field label={t('Diagnosis')} span><input value={v.diagnosis} onChange={(e) => setV({ ...v, diagnosis: e.target.value })} /></Field>
         <Field label={t('Weight (kg)')}><input type="number" step="0.1" value={v.weight ?? ''} onChange={(e) => setV({ ...v, weight: e.target.value })} /></Field>
         <Field label={t('Height (cm)')}><input type="number" value={v.height ?? ''} onChange={(e) => setV({ ...v, height: e.target.value })} /></Field>
+        <Field label={t('Head circumference (cm)')}><input type="number" step="0.1" value={v.head ?? ''} onChange={(e) => setV({ ...v, head: e.target.value })} /></Field>
         <Field label={t('Clinical notes')} span><textarea rows="3" value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} /></Field>
       </div>
       <h4>{t('Measurements')}</h4>
@@ -86,11 +89,12 @@ export default function PatientFile() {
   const appts = d.appointments.filter((a) => a.patientId === id && !a.deleted && a.date >= today() && a.status !== 'cancelled').sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const doc = (x) => d.doctors.find((y) => y.id === x);
   const growth = visits.filter((v) => v.weight).sort((a, b) => a.date.localeCompare(b.date)).slice(-8);
-  const tabs = [['overview', 'Overview'], clin && ['trends', 'Trends'], clin && ['dental', 'Dental chart'], clin && ['vascular', 'Vascular & cath'], clin && ['files', 'Photos & X-rays'], bill && ['billing', 'Billing']].filter(Boolean);
+  const isChild = ageOf(p.birth) < 18;
+  const tabs = [['overview', 'Overview'], clin && isChild && ['pediatrics', 'Pediatrics'], clin && ['trends', 'Trends'], clin && ['dental', 'Dental chart'], clin && ['vascular', 'Vascular & cath'], clin && ['files', 'Photos & X-rays'], bill && ['billing', 'Billing']].filter(Boolean);
   return (
     <>
       <div className="topbar">
-        <div className="who big"><Avatar name={p.name} /><div><h1>{p.name}</h1><p className="muted">{p.fileNo} · {ageOf(p.birth)} {t('years')} · {p.sex === 'F' ? t('Female') : t('Male')} · <span dir="ltr">{p.phone}</span></p></div></div>
+        <div className="who big"><Avatar name={p.name} /><div><h1>{p.name}</h1><p className="muted">{p.fileNo} · {ageOf(p.birth) < 2 && p.birth ? `${Math.floor(ageInMonths(p.birth, today()))} ${t('months')}` : `${ageOf(p.birth)} ${t('years')}`} · {p.sex === 'F' ? t('Female') : t('Male')} · <span dir="ltr">{p.phone}</span></p></div></div>
         <div className="row-gap">
           <a className="btn" href={waLink(p.phone, '')} target="_blank" rel="noreferrer"><Icon name="send" size={15} /> WhatsApp</a>
           {can('patients.edit') && <button className="btn" onClick={() => setEditing(true)}>{t('Edit')}</button>}
@@ -139,6 +143,7 @@ export default function PatientFile() {
             <p className="tiny muted">{t('Latest')}: <b>{s.points[s.points.length - 1].y} {s.unit}</b> · {t('First')}: {s.points[0].y} {s.unit}</p>
           </section>))}</div>;
       })()}
+      {tab === 'pediatrics' && clin && isChild && <Pediatrics patient={p} />}
       {tab === 'dental' && clin && <Dental patient={p} />}
       {tab === 'vascular' && clin && <Vascular patient={p} />}
       {tab === 'files' && clin && <FilesTab patient={p} />}

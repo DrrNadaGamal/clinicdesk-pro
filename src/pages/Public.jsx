@@ -4,7 +4,7 @@ import { useData, save, log } from '../store.js';
 import { useT } from '../i18n.jsx';
 import { LangSwitch } from '../App.jsx';
 import { Icon, Badge, Avatar } from '../ui.jsx';
-import { today, addDays, freeSlots, isWorkingDay, uid, waLink } from '../util.js';
+import { today, addDays, freeSlots, isWorkingDay, uid, waLink, timeToMin, minToTime } from '../util.js';
 import { SERVICES } from '../seed.js';
 import { newRef } from './Appointments.jsx';
 
@@ -16,13 +16,21 @@ export function Book() {
   const doc = d.doctors.find((x) => x.id === doctorId);
   const days = doc ? Array.from({ length: 21 }, (_, i) => addDays(today(), i)).filter((k) => isWorkingDay(doc, k)).slice(0, 10) : [];
   const slots = doc && date ? freeSlots(doc, date, d.appointments) : [];
+  const isTurn = !!doc && doc.bookingMode === 'turn';
+  const turn = (() => {
+    if (!isTurn || !date) return null;
+    const booked = d.appointments.filter((a) => !a.deleted && a.doctorId === doc.id && a.date === date && a.status !== 'cancelled' && a.status !== 'declined').length;
+    const max = doc.maxPerDay || null;
+    return { no: booked + 1, booked, max, approx: minToTime(timeToMin(doc.start) + booked * doc.slot), full: !!max && booked >= max };
+  })();
   const svc = (k) => (lang === 'ar' ? SERVICES[k].ar : SERVICES[k].en);
 
   const submit = async () => {
     if (name.trim().length < 3) return setErr(t('Enter your full name.'));
     if (!/^\+?[\d\s-]{8,}$/.test(phone)) return setErr(t('Enter a valid phone number.'));
-    if (!freeSlots(doc, date, d.appointments).includes(time)) { setTime(null); return setErr(t('That time was just taken. Please pick another.')); }
-    const a = await save('appointments', { id: uid('a'), ref: newRef(), patientId: null, guest: { name: name.trim(), phone: phone.trim() }, doctorId, date, time, service, status: 'pending', source: 'online', createdAt: Date.now() }, { pub: true });
+    if (!isTurn && !freeSlots(doc, date, d.appointments).includes(time)) { setTime(null); return setErr(t('That time was just taken. Please pick another.')); }
+    if (isTurn && turn?.full) return setErr(t('This day is full. Please pick another day.'));
+    const a = await save('appointments', { id: uid('a'), ref: newRef(), patientId: null, guest: { name: name.trim(), phone: phone.trim() }, doctorId, date, time, service, status: 'pending', source: 'online', bookingType: isTurn ? 'turn' : 'slot', turnNo: isTurn ? turn.no : null, createdAt: Date.now() }, { pub: true });
     log('online booking request', 'appointment', `${name.trim()} ${date} ${time}`); setDone(a);
   };
   const lookup = () => {
@@ -43,6 +51,7 @@ export function Book() {
             <p>{t('The clinic will confirm your appointment by message.')}</p>
             <div className="ref">{done.ref}</div>
             <p className="muted">{day(done.date)} · {done.time}<br />{pick(doc, 'name')} · {svc(done.service)}</p>
+            {done.turnNo && <p className="summary">{t('Your turn number')}: <b>{done.turnNo}</b> · {t('come around')} {done.time}</p>}
             <div className="row-gap center">
               <a className="btn" href={waLink(clinic.phone, `${t('Booking')} ${done.ref}`)} target="_blank" rel="noreferrer"><Icon name="send" size={15} /> {t('Message the clinic')}</a>
               <button className="btn primary" onClick={() => { setDone(null); setTime(null); setDate(null); setDoctorId(null); setService(null); setName(''); setPhone(''); }}>{t('Book another')}</button>
@@ -57,8 +66,17 @@ export function Book() {
             {doc && <section className="card step"><h2><span className="n">2</span> {t('Service and day')}</h2>
               <div className="chips">{doc.services.map((s) => <button key={s} className={`chip ${service === s ? 'on' : ''}`} onClick={() => setService(s)}>{svc(s)}</button>)}</div>
               <div className="days">{days.map((k) => <button key={k} className={`day ${date === k ? 'on' : ''}`} onClick={() => { setDate(k); setTime(null); }}><small>{new Date(k + 'T12:00').toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { weekday: 'short' })}</small><b>{new Date(k + 'T12:00').getDate().toLocaleString(lang === 'ar' ? 'ar-EG' : 'en')}</b><small>{new Date(k + 'T12:00').toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { month: 'short' })}</small></button>)}</div></section>}
-            {doc && date && <section className="card step"><h2><span className="n">3</span> {t('Time')}</h2>
+            {doc && date && !isTurn && <section className="card step"><h2><span className="n">3</span> {t('Time')}</h2>
               {slots.length === 0 ? <p className="muted">{t('No free times on this day. Try another day.')}</p> : <div className="slots">{slots.map((s) => <button key={s} className={`slot ${time === s ? 'on' : ''}`} onClick={() => setTime(s)}>{s}</button>)}</div>}</section>}
+            {doc && date && isTurn && <section className="card step"><h2><span className="n">3</span> {t('Your turn')}</h2>
+              {turn?.full ? <p className="muted">{t('This day is full. Please pick another day.')}</p> : (
+                <>
+                  <div className="turncard"><div className="no">{turn.no}</div><div><b>{t('Turn number')} {turn.no}</b>
+                    <p className="muted small">{t('Approximate time')}: {turn.approx}{turn.max ? ` · ${turn.booked} ${t('of')} ${turn.max} ${t('booked')}` : ''}</p></div></div>
+                  <button className="btn primary" onClick={() => setTime(turn.approx)}>{t('Take this turn')}</button>
+                  <p className="tiny muted">{t('This clinic works by turn number on this day, not fixed times. Your number comes in the confirmation message.')}</p>
+                </>
+              )}</section>}
             {time && <section className="card step"><h2><span className="n">4</span> {t('Your details')}</h2>
               <div className="form-grid"><label className="field"><span>{t('Full name')}</span><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
                 <label className="field"><span>{t('Phone (WhatsApp)')}</span><input value={phone} onChange={(e) => setPhone(e.target.value)} dir="ltr" inputMode="tel" placeholder="+20 10 0000 0000" autoComplete="tel" /></label></div>

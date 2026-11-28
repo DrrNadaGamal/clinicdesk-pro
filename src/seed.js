@@ -1,5 +1,6 @@
 // Deterministic synthetic demo data (no real people). Dates are relative to today so the demo always looks current.
 import { dkey, addDays, today, uid, makePlan, invoiceTotals, allSlots, isWorkingDay, pad } from './util.js';
+import { VAX_BY_ID, addMonths } from './vax.js';
 
 function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -23,7 +24,7 @@ export const DEFAULT_PERMS = {
 };
 
 const DOCTORS = [
-  { id: 'd1', name: 'Dr. Salma Hassan', nameAr: 'د. سلمى حسن', specialty: 'Pediatrics', specialtyAr: 'طب الأطفال', room: '101', fee: 300, color: '#0e7c7b', services: ['consult', 'follow', 'vacc'], start: '10:00', end: '18:00', slot: 20 },
+  { id: 'd1', name: 'Dr. Salma Hassan', nameAr: 'د. سلمى حسن', specialty: 'Pediatrics', specialtyAr: 'طب الأطفال', room: '101', fee: 300, color: '#0e7c7b', services: ['consult', 'follow', 'vacc'], start: '10:00', end: '18:00', slot: 20, bookingMode: 'turn', maxPerDay: 30 },
   { id: 'd2', name: 'Dr. Omar Farouk', nameAr: 'د. عمر فاروق', specialty: 'Dentistry', specialtyAr: 'طب الأسنان', room: '102', fee: 350, color: '#2b6cb0', services: ['consult', 'clean', 'fill', 'rct', 'xray'], start: '10:00', end: '18:00', slot: 30 },
   { id: 'd3', name: 'Dr. Mariam Adel', nameAr: 'د. مريم عادل', specialty: 'Dermatology', specialtyAr: 'الجلدية', room: '103', fee: 350, color: '#b97a0d', services: ['consult', 'follow', 'skin'], start: '12:00', end: '20:00', slot: 20 },
   { id: 'd4', name: 'Dr. Karim Nabil', nameAr: 'د. كريم نبيل', specialty: 'Internal Medicine', specialtyAr: 'باطنة', room: '104', fee: 300, color: '#7a4fd0', services: ['consult', 'follow', 'ecg'], start: '11:00', end: '19:00', slot: 20 },
@@ -104,6 +105,9 @@ export async function seed({ save, putBlob, bulk }) {
   // make the very first patients readable demo stars
   patients[0].name = 'Youssef Mansour'; patients[1].name = 'Laila Hassan'; patients[2].name = 'Adam Ibrahim'; patients[3].name = 'Nour Salem';
   patients[0].child = true; patients[0].birth = `${new Date().getFullYear() - 6}-03-14`; patients[2].birth = `${new Date().getFullYear() - 34}-07-02`; patients[2].child = false;
+  // a nine-month-old with a real pediatric file (growth curve + vaccination card), the kind of file the pediatric ads show
+  const babyBirth = (() => { const b = new Date(); b.setDate(1); b.setMonth(b.getMonth() - 9); b.setDate(15); return dkey(b); })();
+  patients.push({ id: 'p49', fileNo: 'CD-1049', name: 'Youssef Kamel', birth: babyBirth, sex: 'M', phone: '+20 10 0000 4901', allergies: '', createdAt: Date.now() - 260 * 86400000 });
 
   // 40 days of history + 10 ahead
   const appts = []; const visits = []; const invoices = [];
@@ -117,7 +121,7 @@ export async function seed({ save, putBlob, bulk }) {
       if (off < -45 && R() < 0.15) continue;
       for (let k = 0; k < n; k++) {
         const t = slots[Math.floor(R() * slots.length)]; if (used.has(t)) continue; used.add(t);
-        const p = pick(patients); const svc = pick(d.services);
+        const p = pick(patients.filter((x) => x.id !== 'p49')); const svc = pick(d.services);
         let status = 'scheduled';
         if (off < 0) status = R() < 0.82 ? 'completed' : R() < 0.5 ? 'no_show' : 'cancelled';
         const a = { id: nid('a'), ref: 'CD-' + (100000 + ids.n * 37).toString(36).toUpperCase().slice(-5), patientId: p.id, doctorId: d.id, date, time: t, service: svc, status, source: R() < 0.3 ? 'online' : 'staff', createdAt: Date.now() - 86400000 * (Math.abs(off) + 2) };
@@ -219,6 +223,13 @@ export async function seed({ save, putBlob, bulk }) {
     const map = {}; for (const [k, c] of Object.entries(teeth)) map[k] = { cond: c, note: c === 'cavity' ? 'Needs filling next visit' : '' };
     await save('dental', { id: pid, teeth: map, history: [{ ts: Date.now() - 86400000 * 12, tooth: Object.keys(map)[0], cond: Object.values(teeth)[0], by: 'Dr. Omar Farouk' }] }, { pub: true });
   }
+  // two ordinary infant visits, so the baby file reads like a real one
+  const babyVisits = [
+    { id: 'vb1', patientId: 'p49', doctorId: 'd1', date: (() => { const b = new Date(babyBirth + 'T12:00:00'); b.setMonth(b.getMonth() + 6); return dkey(b); })(), complaint: 'Six-month check-up', diagnosis: 'Healthy infant, growing well', notes: 'Growth plotted on the WHO chart; feeding and sleep reviewed.', weight: 7.6, height: 67.6, advice: 'Continue breastfeeding and start iron-rich solids.', rx: [{ name: 'Vitamin D3 drops', dose: '4 drops', freq: 'once daily', days: 30 }] },
+    { id: 'vb2', patientId: 'p49', doctorId: 'd1', date: addDays(T, -12), complaint: 'Fever for one day', diagnosis: 'Viral upper respiratory infection', notes: 'Throat mildly red, chest clear. Weight 8.9 kg.', weight: 8.9, height: 72, advice: 'Fluids, paracetamol by weight, return if fever passes 3 days.', rx: [{ name: 'Paracetamol syrup', dose: '3.5 ml', freq: 'every 6 hours if fever', days: 3 }] },
+  ];
+  await bulk('visits', babyVisits);
+  const growthRows = []; const vaxRows = [];
   const files = [['p3', 'pano', 'Panoramic X-ray', 'xray', 11], ['p3', 'peri', 'Periapical, tooth 36 (after root canal)', 'xray', 12], ['p2', 'pano', 'Panoramic X-ray', 'xray', 13], ['p4', 'peri', 'Periapical, tooth 12', 'xray', 14]];
   for (const [pid, kind, title, k2, sd] of files) {
     try {
@@ -227,5 +238,28 @@ export async function seed({ save, putBlob, bulk }) {
       await save('attachments', { id, patientId: pid, kind: k2, title, date: addDays(T, -sd * 2), mime: 'image/jpeg', thumb: x.thumb, size: x.size, by: 'Dr. Omar Farouk' }, { pub: true });
     } catch (e) { console.warn('xray seed failed', e); }
   }
+  // growth measurements for the nine-month-old (around the WHO medians, synthetic)
+  [[0, 3.3, 49.9, 34.5], [2, 5.6, 58.4, 39.1], [4, 6.7, 63.9, 41.4], [6, 7.6, 67.6, 43.0], [9, 8.9, 72.0, 45.0]].forEach(([mo, w, h, hc]) => {
+    const dt = new Date(babyBirth + 'T12:00:00'); dt.setMonth(dt.getMonth() + mo);
+    growthRows.push({ id: 'g49' + mo, patientId: 'p49', date: dkey(dt), weight: w, height: h, head: hc, by: 'Dr. Salma Hassan' });
+  });
+  // vaccination cards: the baby is up to date to 6 months, the 9-month polio dose is due now; the 6-year-old needs the school-entry doses
+  ['hepb0', 'bcg', 'opv0', 'penta1', 'opv1', 'ipv1', 'penta2', 'opv2', 'ipv2', 'penta3', 'opv3', 'ipv3'].forEach((vid, i) => {
+    const dose = VAX_BY_ID[vid];
+    vaxRows.push({ id: 'vx49' + i, patientId: 'p49', vaxId: vid, date: addMonths(babyBirth, dose.months), batch: 'SYN-' + (100 + i), notes: '', by: 'Dr. Salma Hassan' });
+  });
+  // every other child in the demo has a card that is up to date for their age, so the dashboard shows only real gaps
+  let vn = 0;
+  for (const p of patients) {
+    if (p.id === 'p49' || !p.birth) continue;
+    const ageM = (Date.now() - new Date(p.birth + 'T12:00:00').getTime()) / 86400000 / 30.4375;
+    if (ageM >= 18 * 12) continue;
+    for (const dose of Object.values(VAX_BY_ID)) {
+      if (dose.optional || dose.months > ageM) continue;
+      vaxRows.push({ id: 'vx' + ++vn, patientId: p.id, vaxId: dose.id, date: addMonths(p.birth, dose.months), batch: 'SYN-' + (300 + (vn % 90)), notes: '', by: 'Dr. Salma Hassan' });
+    }
+  }
+  await bulk('growth', growthRows); await bulk('vaccinations', vaxRows);
+
   await save('activity', { ts: Date.now() - 600000, user: 'System', role: 'system', action: 'demo data created', entity: 'system', label: 'synthetic clinic' }, { pub: true });
 }

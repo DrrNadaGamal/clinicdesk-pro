@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import { useData, can } from '../store.js';
 import { useT } from '../i18n.jsx';
 import { Badge, Bars, Icon } from '../ui.jsx';
-import { today, addDays, invoiceTotals, live, monthKey } from '../util.js';
+import { today, addDays, invoiceTotals, live, monthKey, ageOf } from '../util.js';
+import { cardFor, counts, nextDose } from '../vax.js';
 
 export function monthlyFinance(d, n = 6) {
   const out = []; const base = new Date(); base.setDate(1);
@@ -16,7 +17,7 @@ export function monthlyFinance(d, n = 6) {
 }
 
 export default function Dashboard() {
-  const d = useData(); const { t, pick, money, lang } = useT(); const T = today();
+  const d = useData(); const { t, pick, money, lang, date } = useT(); const T = today();
   const docs = d.doctors; const doc = (id) => docs.find((x) => x.id === id);
   const appts = d.appointments.filter((a) => !a.deleted);
   const todays = appts.filter((a) => a.date === T && live(a)).sort((a, b) => a.time.localeCompare(b.time));
@@ -31,6 +32,10 @@ export default function Dashboard() {
   const showFin = can('reports.view'); const showBill = can('billing.view');
   const dash = (n) => (lang === 'ar' ? n.toLocaleString('ar-EG') : n);
   const greet = d.session && pick(d.session, 'name');
+  const vaxDue = d.patients.filter((p) => !p.deleted && p.birth && ageOf(p.birth) < 18)
+    .map((p) => { const card = cardFor(p, d.vaccinations); const c = counts(card); return { p, c, next: nextDose(card) }; })
+    .filter((x) => x.c.overdue + x.c.due > 0)
+    .sort((a, b) => b.c.overdue - a.c.overdue || (a.next?.due || '').localeCompare(b.next?.due || ''));
   return (
     <>
       <div className="topbar"><div><h1>{t('Hello, {name}', { name: greet })}</h1><p className="muted">{t('Here is how the clinic looks today.')}</p></div>
@@ -59,6 +64,15 @@ export default function Dashboard() {
             <section className="card"><div className="card-h"><h2>{t('Income vs expenses (6 months)')}</h2></div>
               <Bars data={fin} series={[{ key: 'income', color: '#0e7c7b' }, { key: 'expenses', color: '#e9b949' }]} fmt={(v) => (v >= 1000 ? Math.round(v / 1000) + 'k' : v)} />
               <div className="legend"><i style={{ background: '#0e7c7b' }} /> {t('Income')} <i style={{ background: '#e9b949' }} /> {t('Expenses')}</div>
+            </section>
+          )}
+          {can('clinical.view') && vaxDue.length > 0 && (
+            <section className="card"><div className="card-h"><h2><Icon name="shield" size={17} /> {t('Vaccinations due')}</h2><span className="tag">{dash(vaxDue.length)}</span></div>
+              <table className="tbl"><tbody>{vaxDue.slice(0, 5).map(({ p, c, next }) => (
+                <tr key={p.id}><td><Link to={`/patients/${p.id}`}><b>{p.name}</b></Link><small className="sub">{next ? (lang === 'ar' ? next.dose.ar : next.dose.en) : ''}</small></td>
+                  <td className="mono">{next ? date(next.due) : ''}</td>
+                  <td>{c.overdue ? <Badge status="overdue" label={`${dash(c.overdue)} ${t('overdue')}`} /> : <Badge status="due" />}</td></tr>))}</tbody></table>
+              <p className="tiny muted">{t('From the vaccination card of every child under 18, against the clinic’s schedule.')}</p>
             </section>
           )}
           <section className="card"><div className="card-h"><h2>{t('Needs attention')}</h2></div>

@@ -123,3 +123,13 @@ h4{margin:16px 0 8px;font-size:.92rem}
 .lf{margin-top:28px;border-top:1px solid #ddd;padding-top:10px;display:flex;gap:18px;flex-wrap:wrap;font-size:.78rem;color:#555;justify-content:space-between}
 @media(max-width:960px){.grid2,.dental{grid-template-columns:1fr}.sidebar{position:fixed;inset-block:0;inset-inline-start:0;transform:translateX(-100%);z-index:40;transition:transform .2s}html[dir=rtl] .sidebar{transform:translateX(100%)}.sidebar.open{transform:none!important}.burger{display:flex}.main{padding:14px 14px 40px}.rx-row{grid-template-columns:1fr 1fr}.rx-meta{grid-template-columns:1fr 1fr}.pill{max-width:46vw}}
 @media print{body *{visibility:hidden}.print-area,.print-area *{visibility:visible}.print-area{position:absolute;inset-inline:0;top:0;border:0;padding:0}.modal-back{position:static;background:none;display:block;padding:0}.modal{box-shadow:none;max-height:none;overflow:visible}@page{size:A4;margin:14mm}}
+
+.calc-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}
+.calc-out>div{background:#f5fafa;border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.calc-out span{font-size:.76rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+html[dir=rtl] .calc-out span{text-transform:none;letter-spacing:0}
+.calc-out b{font-size:1.5rem;letter-spacing:-.3px;color:var(--primary-strong)}
+.calc-out small{color:var(--muted);font-size:.78rem}
+.turncard{display:flex;gap:14px;align-items:center;background:var(--primary-soft);border-radius:12px;padding:12px 14px;margin:10px 0}
+.turncard .no{font-size:1.9rem;font-weight:800;color:var(--primary-strong);line-height:1}
+

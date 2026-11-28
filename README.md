@@ -15,6 +15,8 @@ An offline-first, bilingual (English and Arabic, right to left) clinic managemen
 | **Waiting-room screen** | `#/queue`: a TV view with "now serving" and the waiting numbers per doctor, updating live across tabs. Names are shortened. |
 | **Messages** | Confirmation, reminder and "could not confirm" texts in Arabic or English. One click opens WhatsApp, SMS or copy with the text filled in. A log keeps what was prepared. |
 | **Patient file** | Visit timeline with diagnosis and notes, weight and height growth charts, allergies with a drug-allergy warning when prescribing. |
+| **Pediatrics (v2.3)** | Inside a child's file: a vaccination card built from the date of birth (Egypt's national programme, 0–18 months plus school-entry doses, optional doses switchable) with given / due / overdue status, dose records with batch and date, and a WhatsApp reminder for the guardians; WHO growth charts for weight, length, head circumference and BMI with P3–P97 bands, percentile and z-score from the LMS tables (0–60 months); a weight-based dose calculator (mg/kg per dose or per day, concentration → ml per dose and per day, with the usual daily maximum). |
+| **Booking by turn (v2.3)** | A doctor can work by turn number instead of fixed slots: the patient picks a day, gets the next turn and an approximate time, and the clinic can cap the cases per day. Both modes live on the same booking page. |
 | **Diagnosis groups** | Patients are grouped automatically by the diagnosis written on each visit (spelling- and case-insensitive). Open a group to see its patients with phone, visit count and last visit; patient search also matches diagnoses. |
 | **Measurement trends** | Any numeric measurement recorded on a visit (blood pressure, blood sugar, visual acuity…) becomes a trend chart in the patient's Trends tab, with latest and first values. Weight and height are included. |
 | **Vascular & cath** | Inside the same patient file: an interactive arterial map (15 segments, click a vessel to mark normal, mild/severe stenosis, occlusion, bypass or stent, with a note and change history), a procedures list (type, date, vessel, side, access site, contrast volume, anticoagulation, outcome), and vascular visit fields (doppler ABI right/left, creatinine, eGFR) whose values also flow into the Trends charts. Additive to the dental record, same design. |
@@ -58,7 +60,21 @@ Verified in a real browser (headless Chrome): online booking blocks the taken sl
 - Not built: multi-branch support, recurring appointments, insurance claims, e-prescription integration, lab integration, patient login, online payment, DICOM X-ray files, automatic backups to the cloud (there is a manual JSON export).
 - Offline caveat: the first visit needs internet to download the app.
 
+## What v2.3 adds (pediatrics)
+
+The pediatric clinic ads (Baseer / kashfyapp.com) led on four things this build did not have: a vaccination schedule, WHO growth percentiles, a weight-based dose calculator, and online booking by turn number. All four are now in, additively; nothing about the dental chart, the vascular module or the existing design changed.
+
+- **Vaccination schedule** (`src/vax.js`): Egypt's national immunisation programme as published by the Egyptian Health Authority (birth doses, 2/4/6 months, 9/12/18 months, school entry), plus a switchable optional list (PCV, rotavirus, chickenpox, hepatitis A, flu). Due dates are computed from the date of birth; a dose is *due* inside 14 days of its date and *overdue* after it. The doctor can record a dose with date and batch, or edit or remove one. The paper card from the health office stays the official record.
+- **WHO growth charts** (`src/growth.js`, `src/who-data.js`): the WHO Child Growth Standards tables (weight-for-age, length/height-for-age, head-circumference-for-age, BMI-for-age) for boys and girls, 0–60 months, with the LMS parameters. Percentiles and z-scores are computed with the LMS method and the normal CDF, so any measurement gets a percentile, not only the tabulated ones. Source: who.int child growth standards, downloaded 2026-11-29.
+- **Dose calculator**: mg/kg per dose or per day, drug concentration in mg/ml, doses per day → ml per dose, ml per day and mg/kg/day, with a warning when a preset's usual daily maximum is exceeded. The five presets are typical pediatric starting points and are editable; they are not a validated formulary.
+- **Turn booking**: a doctor with `bookingMode: 'turn'` shows a turn number and an approximate time on the public booking page instead of slots, with an optional daily cap.
+- **Dashboard**: a "Vaccinations due" card lists the children whose card has a due or overdue dose.
+
+Tests: `npm test` covers the invoice maths, scheduling and messages as before, plus z-score/percentile maths against WHO medians, month arithmetic, and vaccination status transitions (19 tests).
+
 ## Compared with the ads that inspired it
+
+Baseer (kashfyapp.com, formerly كشفي) is a hosted Egyptian clinic system at 599–2,399 EGP/month with a server, a real WhatsApp number, an AI assistant, voice clinic notes, lab-result reading, inventory, consent forms, a patient portal and multi-branch support. This demo matches its pediatric tools and its booking model, and beats it on dental, vascular, imaging and offline use; it does not match the hosted parts, and it is not a product to run a real clinic on (see the limits above).
 
 ClinicDesk Pro covers the headline features of ClinicFlow Hub (patient self-booking), Ayadty (child file with visits, branded prescription, queue) and Molarix (teeth chart, photos and X-rays, expenses, installments, profit, permissions, recycle bin, activity log, offline). Version 2.1 adds two ideas seen in Tabib Record's public materials: automatic patient groups by diagnosis and per-visit measurement trend charts (their AI paper-record scanning is not built; entry here is manual). Those are commercial products with accounts, hosting, support and real notifications; this is a demonstration build.
 
