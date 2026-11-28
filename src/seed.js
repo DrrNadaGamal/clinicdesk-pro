@@ -125,7 +125,7 @@ export async function seed({ save, putBlob, bulk }) {
         if (status === 'completed') {
           const cmp = pick(COMPLAINTS); const safe = (x) => (x && p.allergies === 'Penicillin' && /^Amoxicillin/.test(x[0]) ? DRUGS[1] : x); const drug = safe(pick(DRUGS)); const drug2 = R() < 0.4 ? safe(pick(DRUGS)) : null;
           const v = { id: nid('v'), patientId: p.id, doctorId: d.id, apptId: a.id, date, complaint: cmp[0], diagnosis: cmp[1], notes: 'Examined, advice given. Return if symptoms persist.', rx: [drug, drug2].filter(Boolean).map(([name, dose, freq, days]) => ({ name, dose, freq, days })) };
-          if (p.id !== 'p1' && R() < 0.7 && p.birth) { const ageY = new Date().getFullYear() - Number(p.birth.slice(0, 4)); if (ageY < 14) { v.weight = Math.round((3.4 + ageY * 2.9 + (off + 45) * 0.01 + R()) * 10) / 10; v.height = Math.round(50 + ageY * 6 + R() * 4); } }
+          if (p.id !== 'p1' && R() < 0.7 && p.birth) { const ageY = new Date().getFullYear() - Number(p.birth.slice(0, 4)); if (ageY < 14) { v.weight = Math.round((3.4 + ageY * 2.9 + (off + 45) * 0.01 + R()) * 10) / 10; v.height = Math.round(50 + ageY * 6 + R() * 4); } else if (ageY >= 40 && R() < 0.35) { v.measurements = [{ name: 'Blood pressure (systolic)', value: 108 + Math.floor(R() * 38), unit: 'mmHg' }]; } }
           visits.push(v);
           const s = SERVICES[svc].price;
           const inv = { id: nid('i'), no: 'INV-' + ++invNo, patientId: p.id, apptId: a.id, date, items: [{ desc: SERVICES[svc].en, qty: 1, price: s }], discount: 0, payments: [], plan: null };
@@ -169,6 +169,14 @@ export async function seed({ save, putBlob, bulk }) {
   [[-30, 'Tooth pain, lower left', 'Irreversible pulpitis, tooth 36', [['Ibuprofen 400mg', '1 tab', 'after meals, twice daily', 3], ['Amoxicillin 250mg', '1 tab', 'every 8 hours', 5]]],
    [-14, 'Follow-up after root canal', 'Root canal completed, tooth 36', [['Chlorhexidine mouthwash', '10 ml', 'twice daily', 7]]]].forEach(([off, c, dx, rx], i) => {
     visits.push({ id: 'vs3' + i, patientId: 'p3', doctorId: 'd2', date: addDays(T, off), complaint: c, diagnosis: dx, notes: 'See dental chart and X-rays.', advice: 'Avoid chewing on the treated side for 24 hours.', rx: rx.map(([name, dose, freq, days]) => ({ name, dose, freq, days })) });
+  });
+  // an adult chronic follow-up story with a clear improving trend (fake data)
+  patients[4].name = 'Mona Zaki'; patients[4].child = false; patients[4].sex = 'F'; patients[4].birth = `${new Date().getFullYear() - 52}-05-20`;
+  [[-150, 168], [-118, 154], [-86, 141], [-52, 130], [-18, 118]].forEach(([off, bs], i) => {
+    visits.push({ id: 'vs4' + i, patientId: 'p5', doctorId: 'd4', date: addDays(T, off), complaint: 'Diabetes follow-up', diagnosis: 'Type 2 diabetes', notes: 'Fasting blood sugar reviewed; diet and medication adjusted.', measurements: [{ name: 'Fasting blood sugar', value: bs, unit: 'mg/dL' }], rx: [{ name: 'Metformin 500mg', dose: '1 tab', freq: 'twice daily', days: 30 }] });
+  });
+  [[-100, 142], [-64, 134], [-28, 126]].forEach(([off, bp], i) => {
+    visits.push({ id: 'vs2' + i, patientId: 'p2', doctorId: 'd4', date: addDays(T, off), complaint: 'Headache', diagnosis: 'Hypertension follow-up', notes: 'Blood pressure improving on current treatment.', measurements: [{ name: 'Blood pressure (systolic)', value: bp, unit: 'mmHg' }], rx: [{ name: 'Amlodipine 5mg', dose: '1 tab', freq: 'once daily', days: 30 }] });
   });
   patients[0].allergies = 'Peanuts';
   await bulk('patients', patients.map(({ child, ...rest }) => rest));

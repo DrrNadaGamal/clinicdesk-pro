@@ -87,6 +87,47 @@ export function messageText(kind, lang, { patient, doctor, appt, clinic }) {
 export const waLink = (phone, text) => `https://wa.me/${String(phone).replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
 export const smsLink = (phone, text) => `sms:${String(phone).replace(/[^\d+]/g, '')}?body=${encodeURIComponent(text)}`;
 
+// ---- diagnosis groups (auto-group patients by the diagnosis written on visits) ----
+export const diagnosisKey = (s) => (s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+export function diagnosisGroups(visits) {
+  const map = new Map();
+  for (const v of visits || []) {
+    if (v.deleted) continue;
+    const k = diagnosisKey(v.diagnosis);
+    if (!k) continue;
+    if (!map.has(k)) map.set(k, { key: k, label: (v.diagnosis || '').trim().replace(/\s+/g, ' '), patients: new Map(), visits: 0, last: '' });
+    const g = map.get(k);
+    g.visits++;
+    if (v.date > g.last) g.last = v.date;
+    const pc = g.patients.get(v.patientId) || { count: 0, last: '' };
+    pc.count++; if (v.date > pc.last) pc.last = v.date;
+    g.patients.set(v.patientId, pc);
+  }
+  return [...map.values()].map((g) => ({ ...g, patientCount: g.patients.size }))
+    .sort((a, b) => b.patientCount - a.patientCount || b.visits - a.visits || a.label.localeCompare(b.label));
+}
+
+// ---- measurement trends: one series per measurement name, weight/height included ----
+export function measurementSeries(visits) {
+  const series = new Map();
+  const add = (name, unit, date, value) => {
+    const y = Number(value);
+    const k = (name || '').trim();
+    if (!k || !isFinite(y) || !date) return;
+    if (!series.has(k)) series.set(k, { name: k, unit: unit || '', points: [] });
+    series.get(k).points.push({ x: new Date(date + 'T12:00:00').getTime(), y, label: date.slice(2, 7) });
+  };
+  for (const v of visits || []) {
+    if (v.deleted) continue;
+    if (v.weight) add('Weight', 'kg', v.date, v.weight);
+    if (v.height) add('Height', 'cm', v.date, v.height);
+    for (const m of v.measurements || []) add(m.name, m.unit, v.date, m.value);
+  }
+  return [...series.values()]
+    .map((s) => ({ ...s, points: s.points.sort((a, b) => a.x - b.x) }))
+    .filter((s) => s.points.length >= 2);
+}
+
 export function downloadCSV(name, rows) {
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const blob = new Blob(['\ufeff' + rows.map((r) => r.map(esc).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });

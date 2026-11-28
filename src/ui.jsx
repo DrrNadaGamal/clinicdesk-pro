@@ -73,7 +73,7 @@ export function Bars({ data, series, height = 190, fmt = (v) => v }) {
 }
 export function Line({ points, height = 150, unit = '', color = '#0e7c7b' }) {
   if (points.length < 2) return <Empty>-</Empty>;
-  const W = 520, H = height, P = { l: 36, r: 12, t: 14, b: 22 };
+  const W = 520, H = height, P = { l: 62, r: 12, t: 14, b: 22 };
   const xs = points.map((p) => p.x), ys = points.map((p) => p.y);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y1 = Math.max(...ys) * 1.1, y0 = Math.min(...ys) * 0.9;
   const X = (v) => P.l + ((v - x0) / (x1 - x0 || 1)) * (W - P.l - P.r), Y = (v) => P.t + (1 - (v - y0) / (y1 - y0 || 1)) * (H - P.t - P.b);

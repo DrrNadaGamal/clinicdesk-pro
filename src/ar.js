@@ -69,5 +69,13 @@ export const AR = {
   'Upper right': 'أعلى اليمين', 'Upper left': 'أعلى اليسار', 'Lower left': 'أسفل اليسار', 'Lower right': 'أسفل اليمين', 'Incisor': 'قاطع', 'Canine': 'ناب', 'Premolar': 'ضاحك', 'Molar': 'ضرس',
   'X-ray': 'أشعة', 'Photo': 'صورة', 'Lab / report': 'تحليل / تقرير', 'Confirmation': 'تأكيد', 'Reminder': 'تذكير', 'Could not confirm': 'تعذر التأكيد', 'Appointment': 'موعد', 'Visit': 'زيارة', 'Expense': 'مصروف', 'File': 'ملف',
   'Check allergy: {drug} may conflict with {allergy}': 'تنبيه حساسية: {drug} قد يتعارض مع {allergy}',
+  'Diagnosis groups': 'مجموعات التشخيص', 'Patients are grouped automatically from the diagnosis written on each visit.': 'يتم تجميع المرضى تلقائياً حسب التشخيص المكتوب في كل زيارة.',
+  'Filter diagnoses': 'تصفية التشخيصات', 'No diagnoses recorded yet.': 'لا توجد تشخيصات مسجلة بعد.', 'Choose a diagnosis': 'اختر التشخيص',
+  'Pick a diagnosis to see its patients.': 'اختر تشخيصاً لعرض مرضاه.', 'Last seen': 'آخر مرة',
+  'Trends': 'تطور القياسات', 'Measurements': 'القياسات', 'Measurement': 'القياس', 'Value': 'القيمة', 'Unit': 'الوحدة', 'Add measurement': 'إضافة قياس',
+  'Optional: record a numeric measurement (blood pressure, blood sugar, visual acuity…). Repeated measurements appear as a trend chart.': 'اختياري: سجّل قياساً رقمياً (ضغط دم، سكر، حدة إبصار…). تكرار نفس القياس يظهره كرسم بياني للتطور.',
+  'Not enough data yet: record the same measurement in at least two visits.': 'لا توجد بيانات كافية بعد: سجّل نفس القياس في زيارتين على الأقل.',
+  'Search by name, phone, file or diagnosis': 'ابحث بالاسم أو الهاتف أو رقم الملف أو التشخيص', 'Latest': 'الأحدث', 'First': 'الأول',
+  'Overview': 'نظرة عامة', 'Dental chart': 'خريطة الأسنان', 'Photos & X-rays': 'الصور والأشعة', 'Billing': 'الفواتير',
   'Clinic owner': 'مالكة العيادة', 'Dentist': 'طبيب أسنان', 'Wallet ': 'محفظة',
 };

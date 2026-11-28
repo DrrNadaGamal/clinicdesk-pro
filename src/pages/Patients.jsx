@@ -36,7 +36,9 @@ export default function Patients() {
   const d = useData(); const { t, money } = useT(); const nav = useNavigate();
   const [q, setQ] = useState(''); const [adding, setAdding] = useState(false); const [page, setPage] = useState(0);
   const all = d.patients.filter((p) => !p.deleted);
-  const list = all.filter((p) => !q || p.name.toLowerCase().includes(q.toLowerCase()) || p.phone.replace(/\D/g, '').includes(q.replace(/\D/g, '') || '@@') || p.fileNo.toLowerCase().includes(q.toLowerCase()));
+  const dxMap = {};
+  if (can('clinical.view')) d.visits.forEach((v) => { if (!v.deleted && v.diagnosis) dxMap[v.patientId] = (dxMap[v.patientId] || '') + ' ' + v.diagnosis.toLowerCase(); });
+  const list = all.filter((p) => !q || p.name.toLowerCase().includes(q.toLowerCase()) || p.phone.replace(/\D/g, '').includes(q.replace(/\D/g, '') || '@@') || p.fileNo.toLowerCase().includes(q.toLowerCase()) || (dxMap[p.id] || '').includes(q.toLowerCase()));
   const PAGE = 14; const rows = list.slice(page * PAGE, page * PAGE + PAGE);
   const lastVisit = (id) => d.visits.filter((v) => v.patientId === id && !v.deleted).map((v) => v.date).sort().pop();
   const bal = (id) => d.invoices.filter((i) => i.patientId === id && !i.deleted).reduce((s, i) => s + Math.max(0, invoiceTotals(i).due), 0);
@@ -45,7 +47,7 @@ export default function Patients() {
       <div className="topbar"><div><h1>{t('Patients')}</h1><p className="muted">{all.length} {t('registered patients')}</p></div>
         {can('patients.edit') && <button className="btn primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> {t('New patient')}</button>}</div>
       <section className="card">
-        <input className="search" placeholder={t('Search by name, phone or file number')} value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} />
+        <input className="search" placeholder={t('Search by name, phone, file or diagnosis')} value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} />
         {rows.length === 0 ? <Empty>{t('No patients match.')}</Empty> : (
           <div className="scroll-x"><table className="tbl hover"><thead><tr><th>{t('File no.')}</th><th>{t('Patient')}</th><th>{t('Age')}</th><th>{t('Phone')}</th><th>{t('Last visit')}</th>{can('billing.view') && <th>{t('Balance')}</th>}</tr></thead>
             <tbody>{rows.map((p) => (

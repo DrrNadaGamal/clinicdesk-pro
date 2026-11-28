@@ -8,21 +8,24 @@ import Dental from './Dental.jsx';
 import FilesTab from './FilesTab.jsx';
 import InvoiceModal from './InvoiceModal.jsx';
 import { PrescriptionModal } from './Print.jsx';
-import { ageOf, invoiceTotals, today, uid, waLink } from '../util.js';
+import { ageOf, invoiceTotals, measurementSeries, today, uid, waLink } from '../util.js';
+
+const MEASURES = ['Blood pressure (systolic)', 'Blood pressure (diastolic)', 'Fasting blood sugar', 'Random blood sugar', 'Visual acuity (right)', 'Visual acuity (left)', 'Heart rate', 'Temperature', 'Oxygen saturation'];
 
 const DRUGS = ['Amoxicillin 250mg', 'Amoxicillin/Clavulanate 625mg', 'Paracetamol 500mg', 'Paracetamol syrup', 'Ibuprofen 400mg', 'Cetirizine 10mg', 'Omeprazole 20mg', 'Chlorhexidine mouthwash', 'Hydrocortisone 1% cream', 'Azithromycin 500mg', 'Vitamin D3 drops'];
 
 function VisitForm({ patient, visit, onClose }) {
   const d = useData(); const { t, pick } = useT();
   const myDoc = d.doctors.find((x) => x.id === d.session.doctorId)?.id || d.doctors[0].id;
-  const [v, setV] = useState(visit || { patientId: patient.id, doctorId: myDoc, date: today(), complaint: '', diagnosis: '', notes: '', advice: '', weight: '', height: '', rx: [] });
+  const [v, setV] = useState(visit ? { measurements: [], ...visit } : { patientId: patient.id, doctorId: myDoc, date: today(), complaint: '', diagnosis: '', notes: '', advice: '', weight: '', height: '', rx: [], measurements: [] });
   const [err, setErr] = useState('');
   const CLASS = { penicillin: /amoxi|ampicillin|penicillin|clavulan|augmentin/i, sulfa: /sulfa|trimethoprim|co-trimoxazole/i, aspirin: /aspirin|ibuprofen|diclofenac|naproxen/i };
   const clash = (v.rx || []).find((r) => Object.entries(CLASS).some(([k, re]) => (patient.allergies || '').toLowerCase().includes(k) && re.test(r.name)));
   const setRx = (i, k, val) => setV({ ...v, rx: v.rx.map((r, j) => (j === i ? { ...r, [k]: val } : r)) });
+  const setM = (i, k, val) => setV({ ...v, measurements: v.measurements.map((m, j) => (j === i ? { ...m, [k]: val } : m)) });
   const submit = async () => {
     if (!v.complaint.trim() && !v.diagnosis.trim()) return setErr(t('Enter a complaint or a diagnosis.'));
-    const rec = await save('visits', { ...v, id: v.id || uid('v'), rx: v.rx.filter((r) => r.name.trim()) });
+    const rec = await save('visits', { ...v, id: v.id || uid('v'), rx: v.rx.filter((r) => r.name.trim()), measurements: v.measurements.filter((m) => m.name.trim() && m.value !== '' && isFinite(Number(m.value))).map((m) => ({ ...m, value: Number(m.value) })) });
     log(visit ? 'visit updated' : 'visit added', 'visit', `${patient.name}: ${rec.diagnosis || rec.complaint}`); onClose();
   };
   return (
@@ -36,6 +39,18 @@ function VisitForm({ patient, visit, onClose }) {
         <Field label={t('Height (cm)')}><input type="number" value={v.height ?? ''} onChange={(e) => setV({ ...v, height: e.target.value })} /></Field>
         <Field label={t('Clinical notes')} span><textarea rows="3" value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} /></Field>
       </div>
+      <h4>{t('Measurements')}</h4>
+      <p className="muted small">{t('Optional: record a numeric measurement (blood pressure, blood sugar, visual acuity…). Repeated measurements appear as a trend chart.')}</p>
+      <datalist id="measures">{MEASURES.map((x) => <option key={x} value={x} />)}</datalist>
+      {v.measurements.map((m, i) => (
+        <div className="rx-row" key={i}>
+          <input list="measures" placeholder={t('Measurement')} value={m.name} onChange={(e) => setM(i, 'name', e.target.value)} dir="ltr" />
+          <input type="number" step="any" placeholder={t('Value')} value={m.value} onChange={(e) => setM(i, 'value', e.target.value)} dir="ltr" />
+          <input placeholder={t('Unit')} value={m.unit} onChange={(e) => setM(i, 'unit', e.target.value)} dir="ltr" />
+          <button className="x" onClick={() => setV({ ...v, measurements: v.measurements.filter((_, j) => j !== i) })}><Icon name="x" size={14} /></button>
+        </div>
+      ))}
+      <button className="btn sm" onClick={() => setV({ ...v, measurements: [...v.measurements, { name: '', value: '', unit: '' }] })}><Icon name="plus" size={14} /> {t('Add measurement')}</button>
       <h4>{t('Prescription')}</h4>
       {patient.allergies && <p className="warnbox">{t('Allergy')}: {patient.allergies}</p>}
       {clash && <p className="warnbox" style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}>⚠ {t('Check allergy: {drug} may conflict with {allergy}', { drug: clash.name, allergy: patient.allergies })}</p>}
@@ -70,7 +85,7 @@ export default function PatientFile() {
   const appts = d.appointments.filter((a) => a.patientId === id && !a.deleted && a.date >= today() && a.status !== 'cancelled').sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const doc = (x) => d.doctors.find((y) => y.id === x);
   const growth = visits.filter((v) => v.weight).sort((a, b) => a.date.localeCompare(b.date)).slice(-8);
-  const tabs = [['overview', 'Overview'], clin && ['dental', 'Dental chart'], clin && ['files', 'Photos & X-rays'], bill && ['billing', 'Billing']].filter(Boolean);
+  const tabs = [['overview', 'Overview'], clin && ['trends', 'Trends'], clin && ['dental', 'Dental chart'], clin && ['files', 'Photos & X-rays'], bill && ['billing', 'Billing']].filter(Boolean);
   return (
     <>
       <div className="topbar">
@@ -114,6 +129,15 @@ export default function PatientFile() {
           </div>
         </div>
       )}
+      {tab === 'trends' && clin && (() => {
+        const series = measurementSeries(visits);
+        if (series.length === 0) return <section className="card"><Empty>{t('Not enough data yet: record the same measurement in at least two visits.')}</Empty></section>;
+        return <div className="grid2">{series.map((s, i) => (
+          <section className="card" key={s.name}><div className="card-h"><h2>{s.name}{s.unit ? ` (${s.unit})` : ''}</h2><span className="tag">{s.points.length} {t('Visits')}</span></div>
+            <Line unit={' ' + s.unit} color={['#0e7c7b', '#2b6cb0', '#b97a0d', '#7a4fd0'][i % 4]} points={s.points.slice(-14)} />
+            <p className="tiny muted">{t('Latest')}: <b>{s.points[s.points.length - 1].y} {s.unit}</b> · {t('First')}: {s.points[0].y} {s.unit}</p>
+          </section>))}</div>;
+      })()}
       {tab === 'dental' && clin && <Dental patient={p} />}
       {tab === 'files' && clin && <FilesTab patient={p} />}
       {tab === 'billing' && bill && (

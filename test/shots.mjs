@@ -17,6 +17,9 @@ await p.evaluate(() => document.querySelector('[aria-label="tooth 16"]').dispatc
 await clickText('Photos & X-rays'); await shot('xrays');
 await clickText('Billing'); await shot('patient-billing');
 await go('/patients/p1'); await sleep(300); await shot('patient-file'); await clickText('Prescription'); await sleep(500); await shot('prescription'); await clickText('Close');
+await go('/groups'); await shot('groups');
+await p.evaluate(() => { const e = [...document.querySelectorAll('td')].find((x) => x.textContent.includes('Type 2 diabetes')); e && e.click(); }); await sleep(300); await shot('group-patients');
+await go('/patients/p5'); await sleep(400); await clickText('Trends'); await shot('trends');
 await go('/accounts'); await clickText('Profit report'); await shot('profit');
 await clickText('Installments'); await shot('installments');
 await go('/team'); await shot('team');

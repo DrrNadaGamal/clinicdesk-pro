@@ -5,6 +5,7 @@ import { useT } from './i18n.jsx';
 import { Icon, Avatar } from './ui.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Patients from './pages/Patients.jsx';
+import Groups from './pages/Groups.jsx';
 import PatientFile from './pages/PatientFile.jsx';
 import Appointments from './pages/Appointments.jsx';
 import Notify from './pages/Notify.jsx';
@@ -61,6 +62,7 @@ export default function App() {
   const nav = [
     ['/', 'Dashboard', 'home', true],
     can('patients.view') && ['/patients', 'Patients', 'users'],
+    can('clinical.view') && ['/groups', 'Diagnosis groups', 'chart'],
     can('appointments.manage') && ['/appointments', 'Appointments', 'cal'],
     can('appointments.manage') && ['/notify', 'Messages', 'bell'],
     (can('billing.view') || can('reports.view')) && ['/accounts', 'Accounts', 'wallet'],
@@ -80,7 +82,7 @@ export default function App() {
           <a href="#/queue" target="_blank" rel="noreferrer"><Icon name="tv" /><span className="label">{t('Waiting-room screen')}</span></a>
           <a href="#/book" target="_blank" rel="noreferrer"><Icon name="link" /><span className="label">{t('Patient booking page')}</span></a>
         </nav>
-        <div className="foot">ClinicDesk Pro v2.0 · {t('portfolio demo')}<br />{t('All records are synthetic.')}</div>
+        <div className="foot">ClinicDesk Pro v2.1 · {t('portfolio demo')}<br />{t('All records are synthetic.')}</div>
       </aside>
       <main className="main">
         <div className="appbar no-print">
@@ -95,6 +97,7 @@ export default function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/patients" element={guard('patients.view', <Patients />)} />
           <Route path="/patients/:id" element={guard('patients.view', <PatientFile />)} />
+          <Route path="/groups" element={guard('clinical.view', <Groups />)} />
           <Route path="/appointments" element={guard('appointments.manage', <Appointments />)} />
           <Route path="/notify" element={guard('appointments.manage', <Notify />)} />
           <Route path="/accounts" element={(can('billing.view') || can('reports.view')) ? <Accounts /> : <Navigate to="/" replace />} />

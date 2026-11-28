@@ -15,6 +15,8 @@ An offline-first, bilingual (English and Arabic, right to left) clinic managemen
 | **Waiting-room screen** | `#/queue`: a TV view with "now serving" and the waiting numbers per doctor, updating live across tabs. Names are shortened. |
 | **Messages** | Confirmation, reminder and "could not confirm" texts in Arabic or English. One click opens WhatsApp, SMS or copy with the text filled in. A log keeps what was prepared. |
 | **Patient file** | Visit timeline with diagnosis and notes, weight and height growth charts, allergies with a drug-allergy warning when prescribing. |
+| **Diagnosis groups** | Patients are grouped automatically by the diagnosis written on each visit (spelling- and case-insensitive). Open a group to see its patients with phone, visit count and last visit; patient search also matches diagnoses. |
+| **Measurement trends** | Any numeric measurement recorded on a visit (blood pressure, blood sugar, visual acuity…) becomes a trend chart in the patient's Trends tab, with latest and first values. Weight and height are included. |
 | **Photos and X-rays** | Upload images or PDFs to a patient's file (resized, stored locally). Viewer with brightness, contrast, invert and zoom. |
 | **Dental chart** | Interactive 32-tooth chart (FDI numbering): healthy, cavity, filling, crown, root canal, implant, missing, a note per tooth and a change history. |
 | **Branded prescription** | Clinic letterhead, doctor, patient, allergy line, medicines, advice, signature box. Print or save as PDF, in Arabic or English. |
@@ -41,7 +43,7 @@ React 18 + Vite, no UI library, hand-written SVG charts and dental chart. All da
 npm install
 npm run dev        # http://localhost:5173
 npm run build && npm run preview
-npm test           # 7 unit tests: invoice maths, installments, slot rules, messages
+npm test           # 9 unit tests: invoice maths, installments, slot rules, messages, diagnosis groups, trends
 ```
 
 Verified in a real browser (headless Chrome): online booking blocks the taken slot, staff confirm opens a prefilled WhatsApp link, installment payment, file upload and viewer, soft delete and restore, role restrictions, and creating an expense with the network switched off.
@@ -57,7 +59,7 @@ Verified in a real browser (headless Chrome): online booking blocks the taken sl
 
 ## Compared with the ads that inspired it
 
-ClinicDesk Pro covers the headline features of ClinicFlow Hub (patient self-booking), Ayadty (child file with visits, branded prescription, queue) and Molarix (teeth chart, photos and X-rays, expenses, installments, profit, permissions, recycle bin, activity log, offline). Those are commercial products with accounts, hosting, support and real notifications; this is a demonstration build.
+ClinicDesk Pro covers the headline features of ClinicFlow Hub (patient self-booking), Ayadty (child file with visits, branded prescription, queue) and Molarix (teeth chart, photos and X-rays, expenses, installments, profit, permissions, recycle bin, activity log, offline). Version 2.1 adds two ideas seen in Tabib Record's public materials: automatic patient groups by diagnosis and per-visit measurement trend charts (their AI paper-record scanning is not built; entry here is manual). Those are commercial products with accounts, hosting, support and real notifications; this is a demonstration build.
 
 ## License
 
