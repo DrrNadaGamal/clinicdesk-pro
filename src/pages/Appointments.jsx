@@ -4,7 +4,7 @@ import { useT } from '../i18n.jsx';
 import { Modal, Icon, Badge, Field, Empty, Avatar } from '../ui.jsx';
 import { MessageModal, contactOf } from './Notify.jsx';
 import { PatientForm } from './Patients.jsx';
-import { today, addDays, freeSlots, isWorkingDay, live, uid } from '../util.js';
+import { today, addDays, freeSlots, isWorkingDay, live, uid, waLink } from '../util.js';
 import { SERVICES } from '../seed.js';
 
 export const newRef = () => 'CD-' + Math.random().toString(36).slice(2, 7).toUpperCase();
@@ -65,6 +65,7 @@ export default function Appointments() {
   const d = useData(); const { t, pick, day, lang } = useT();
   const [date, setDate] = useState(today()); const [docF, setDocF] = useState('all'); const [book, setBook] = useState(false); const [msg, setMsg] = useState(null);
   const pending = d.appointments.filter((a) => !a.deleted && a.status === 'pending').sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const leads = (d.waLeads || []).filter((l) => l.status === 'open').sort((a, b) => b.ts - a.ts).slice(0, 8);
   const docs = d.doctors.filter((x) => docF === 'all' || x.id === docF);
   const dayAppts = d.appointments.filter((a) => !a.deleted && a.date === date && a.status !== 'pending' && a.status !== 'declined');
   const svc = (k) => (lang === 'ar' ? SERVICES[k]?.ar : SERVICES[k]?.en) || k;
@@ -84,6 +85,7 @@ export default function Appointments() {
   };
   const decline = async (a) => { const u = await save('appointments', { ...a, status: 'declined' }); log('online booking declined', 'appointment', a.guest?.name || a.ref); setMsg({ a: u, kind: 'declined' }); };
   const step = { scheduled: ['checked_in', 'Check in'], checked_in: ['in_progress', 'Call in'], in_progress: ['completed', 'Complete'] };
+  const nudge = (l) => t('Hello {name}, this is {clinic}. You asked about an appointment{doctor} and it was not booked. Would you like the free times this week?', { name: l.name || '', clinic: d.settings.clinic.nameAr || d.settings.clinic.name, doctor: l.doctorId ? ` ${t('with')} ${pick(d.doctors.find((x) => x.id === l.doctorId), 'name')}` : '' });
 
   return (
     <>
@@ -99,6 +101,17 @@ export default function Appointments() {
           <table className="tbl"><tbody>{pending.map((a) => { const c = contactOf(d, a); return (
             <tr key={a.id}><td><b>{c.name}</b>{a.source === 'whatsapp' && <span className="tag">WhatsApp</span>}<small className="sub" dir="ltr">{c.phone}</small></td><td>{a.date} <span className="mono">{a.time}</span></td><td>{pick(d.doctors.find((x) => x.id === a.doctorId), 'name')}<small className="sub">{svc(a.service)}</small></td>
               <td className="actions"><button className="btn sm primary" onClick={() => confirm(a)}><Icon name="check" size={14} /> {t('Confirm')}</button><button className="btn sm danger-o" onClick={() => decline(a)}>{t('Decline')}</button></td></tr>); })}</tbody></table>
+        </section>
+      )}
+      {leads.length > 0 && (
+        <section className="card leads">
+          <div className="card-h"><h2><Icon name="send" size={17} /> {t('Asked but did not book')} <span className="count">{leads.length}</span></h2></div>
+          <p className="muted small-p">{t('Patients who gave a phone number in the booking chat and left before booking. The message opens ready to send in WhatsApp; nothing is sent automatically.')}</p>
+          <table className="tbl"><tbody>{leads.map((l) => (
+            <tr key={l.id}><td><b>{l.name || t('No name given')}</b><small className="sub" dir="ltr">{l.phone}</small></td>
+              <td>{l.date || '-'}<small className="sub">{l.doctorId ? pick(d.doctors.find((x) => x.id === l.doctorId), 'name') : t('Any doctor')}</small></td>
+              <td className="actions"><a className="btn sm primary" href={waLink(l.phone, nudge(l))} target="_blank" rel="noreferrer" onClick={() => { save('waLeads', { ...l, status: 'contacted' }); log('followed up a booking lead', 'message', l.phone); }}><Icon name="send" size={13} /> {t('Follow up on WhatsApp')}</a>
+                <button className="btn sm" onClick={() => save('waLeads', { ...l, status: 'done' })}>{t('Done')}</button></td></tr>))}</tbody></table>
         </section>
       )}
       <div className="chips">

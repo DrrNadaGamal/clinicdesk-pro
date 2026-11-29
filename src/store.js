@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { uid } from './util.js';
 
 const DB_NAME = 'clinicdesk-pro';
-export const STORES = ['patients', 'doctors', 'appointments', 'visits', 'invoices', 'expenses', 'attachments', 'dental', 'procedures', 'vascular', 'vaccinations', 'growth', 'activity', 'outbox', 'settings'];
+export const STORES = ['patients', 'doctors', 'appointments', 'visits', 'invoices', 'expenses', 'attachments', 'dental', 'procedures', 'vascular', 'vaccinations', 'growth', 'activity', 'outbox', 'waLeads', 'settings'];
 let db = null;
 let state = { ready: false, session: null };
 const subs = new Set();
@@ -17,7 +17,7 @@ export const useData = () => useSyncExternalStore(subscribe, getState);
 
 function openDB() {
   return new Promise((res, rej) => {
-    const r = indexedDB.open(DB_NAME, 2);
+    const r = indexedDB.open(DB_NAME, 3);
     r.onupgradeneeded = () => { const d = r.result; [...STORES, 'blobs'].forEach((s) => { if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: 'id' }); }); };
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);

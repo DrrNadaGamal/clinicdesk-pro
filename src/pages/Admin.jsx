@@ -81,8 +81,10 @@ export function ActivityLog() {
 }
 
 export function Settings() {
-  const d = useData(); const { t } = useT(); const s = d.settings; const [c, setC] = useState(s.clinic); const [saved, setSaved] = useState(false);
+  const d = useData(); const { t, pick } = useT(); const s = d.settings; const [c, setC] = useState(s.clinic); const [saved, setSaved] = useState(false); const [copied, setCopied] = useState('');
   const set = (k) => (e) => { setC({ ...c, [k]: e.target.value }); setSaved(false); };
+  const base = `${location.origin}${location.pathname}#/wa`;
+  const copy = async (url) => { await navigator.clipboard?.writeText(url); setCopied(url); };
   const exportJSON = () => {
     const out = {}; for (const k of ['patients', 'doctors', 'appointments', 'visits', 'invoices', 'expenses', 'dental', 'activity']) out[k] = d[k];
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })); a.download = 'clinicdesk-backup.json'; a.click();
@@ -96,6 +98,16 @@ export function Settings() {
         <Field label={t('Phone')}><input value={c.phone} onChange={set('phone')} dir="ltr" /></Field><Field label={t('Address (English)')}><input value={c.address} onChange={set('address')} /></Field>
         <Field label={t('Address (Arabic)')} span><input value={c.addressAr} onChange={set('addressAr')} dir="rtl" /></Field></div>
         <div className="row-gap"><button className="btn primary" onClick={async () => { await save('settings', { ...s, clinic: c }); log('clinic settings changed', 'settings', c.name); setSaved(true); }}>{t('Save')}</button>{saved && <span className="ok-s">{t('Saved')}</span>}</div></section>
+      <section className="card"><div className="card-h"><h2>{t('Booking links')}</h2></div>
+        <p className="muted">{t('Put one of these in your Instagram bio, on an ad, or in a WhatsApp message. Each opens the booking chat; the doctor links skip the "which doctor" question.')}</p>
+        <table className="tbl"><tbody>
+          <tr><td><b>{t('All doctors')}</b></td><td className="mono small-p" dir="ltr">{base}</td>
+            <td className="actions"><button className="btn sm" onClick={() => copy(base)}>{copied === base ? t('Copied') : t('Copy link')}</button><a className="btn sm" href={base} target="_blank" rel="noreferrer">{t('Open')}</a></td></tr>
+          {d.doctors.map((doc) => { const url = `${base}?d=${doc.id}`; return (
+            <tr key={doc.id}><td><b>{pick(doc, 'name')}</b><small className="sub">{pick(doc, 'specialty')}</small></td><td className="mono small-p" dir="ltr">{url}</td>
+              <td className="actions"><button className="btn sm" onClick={() => copy(url)}>{copied === url ? t('Copied') : t('Copy link')}</button><a className="btn sm" href={url} target="_blank" rel="noreferrer">{t('Open')}</a></td></tr>); })}
+        </tbody></table>
+      </section>
       <section className="card"><div className="card-h"><h2>{t('Your data')}</h2></div>
         <p className="muted">{t('All data lives in this browser only. Export a backup, or reset the demo to its original synthetic data.')}</p>
         <div className="row-gap"><button className="btn" onClick={exportJSON}>{t('Export backup (JSON)')}</button>

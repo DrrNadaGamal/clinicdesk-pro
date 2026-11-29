@@ -1,6 +1,6 @@
 {
   "name": "clinicdesk-pro",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "private": true,
   "type": "module",
   "description": "ClinicDesk Pro - offline-first bilingual clinic management PWA (appointments, patient files with X-rays, dental chart, accounts, roles).",
