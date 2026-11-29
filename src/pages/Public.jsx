@@ -93,7 +93,7 @@ export function Book() {
           {found === null && <p className="err">{t('No booking found with these details.')}</p>}
           {live && <div className="lookup"><Badge status={live.status} /><b>{day(live.date)} · {live.time}</b><span className="muted">{pick(d.doctors.find((x) => x.id === live.doctorId), 'name')}</span><p>{t(STATUS_NOTE[live.status])}</p></div>}
         </section>
-        <p className="tiny muted center">{t('Demo: bookings are stored in this browser and appear in the clinic app opened in the same browser.')} <Link to="/">{t('Open the clinic app')}</Link></p>
+        <p className="tiny muted center">{t('Demo: bookings are stored in this browser and appear in the clinic app opened in the same browser.')} <Link to="/">{t('Open the clinic app')}</Link> · <Link to="/wa">{t('Try the WhatsApp booking chat')}</Link></p>
       </main>
     </div>
   );

@@ -16,7 +16,7 @@ await go('/patients/p3'); await sleep(500); await clickText('Dental chart'); awa
 await p.evaluate(() => document.querySelector('[aria-label="tooth 16"]').dispatchEvent(new MouseEvent('click', { bubbles: true }))); await shot('dental');
 await clickText('Photos & X-rays'); await shot('xrays');
 await clickText('Billing'); await shot('patient-billing');
-await go('/patients/p1'); await sleep(300); await shot('patient-file'); await clickText('Prescription'); await sleep(500); await shot('prescription'); await clickText('Close');
+await go('/patients/p1'); await sleep(900); await shot('patient-file'); await clickText('Prescription'); await sleep(500); await shot('prescription'); await clickText('Close');
 await go('/groups'); await shot('groups');
 await p.evaluate(() => { const e = [...document.querySelectorAll('td')].find((x) => x.textContent.includes('Type 2 diabetes')); e && e.click(); }); await sleep(300); await shot('group-patients');
 await go('/patients/p5'); await sleep(400); await clickText('Trends'); await shot('trends');
@@ -34,7 +34,7 @@ await sleep(300); await p.screenshot({ path: 'docs/booking-mobile.png', fullPage
 await go('/'); await sleep(500); await p.screenshot({ path: 'docs/dashboard-mobile.png' });
 await p.setViewport({ width: 1366, height: 860 });
 await go('/'); await clickText('العربية'); await sleep(400); await shot('dashboard-ar');
-await go('/patients/p1'); await sleep(300); await clickText('Prescription', 'button'); await sleep(300);
+await go('/patients/p1'); await sleep(900); await clickText('Prescription', 'button'); await sleep(300);
 const b = await p.evaluate(() => [...document.querySelectorAll('button')].filter(x => x.textContent.includes('روشتة')).length);
 await p.evaluate(() => [...document.querySelectorAll('.timeline button')].find(x => x.textContent.includes('روشتة'))?.click()); await sleep(500); await shot('prescription-ar');
 await clickText('إغلاق');

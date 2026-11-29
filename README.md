@@ -16,6 +16,7 @@ An offline-first, bilingual (English and Arabic, right to left) clinic managemen
 | **Messages** | Confirmation, reminder and "could not confirm" texts in Arabic or English. One click opens WhatsApp, SMS or copy with the text filled in. A log keeps what was prepared. |
 | **Patient file** | Visit timeline with diagnosis and notes, weight and height growth charts, allergies with a drug-allergy warning when prescribing. |
 | **Pediatrics (v2.3)** | Inside a child's file: a vaccination card built from the date of birth (Egypt's national programme, 0–18 months plus school-entry doses, optional doses switchable) with given / due / overdue status, dose records with batch and date, and a WhatsApp reminder for the guardians; WHO growth charts for weight, length, head circumference and BMI with P3–P97 bands, percentile and z-score from the LMS tables (0–60 months); a weight-based dose calculator (mg/kg per dose or per day, concentration → ml per dose and per day, with the usual daily maximum). |
+| **WhatsApp booking chat (v2.4)** | A WhatsApp-shaped booking assistant at `#/wa`: the patient picks a doctor, service, day and a free time in the chat, types a name and phone, and a real booking request lands in the clinic's "Online booking requests" tagged WhatsApp. At the end it hands over a real `wa.me` link so the patient can send the same request to the clinic's number. The conversation runs in the page; a bot answering on the clinic's own WhatsApp number needs the WhatsApp Business API and a server. |
 | **Booking by turn (v2.3)** | A doctor can work by turn number instead of fixed slots: the patient picks a day, gets the next turn and an approximate time, and the clinic can cap the cases per day. Both modes live on the same booking page. |
 | **Diagnosis groups** | Patients are grouped automatically by the diagnosis written on each visit (spelling- and case-insensitive). Open a group to see its patients with phone, visit count and last visit; patient search also matches diagnoses. |
 | **Measurement trends** | Any numeric measurement recorded on a visit (blood pressure, blood sugar, visual acuity…) becomes a trend chart in the patient's Trends tab, with latest and first values. Weight and height are included. |
@@ -71,6 +72,10 @@ The pediatric clinic ads (Baseer / kashfyapp.com) led on four things this build 
 - **Dashboard**: a "Vaccinations due" card lists the children whose card has a due or overdue dose.
 
 Tests: `npm test` covers the invoice maths, scheduling and messages as before, plus z-score/percentile maths against WHO medians, month arithmetic, and vaccination status transitions (19 tests).
+
+## What v2.4 adds (WhatsApp booking)
+
+Roznama's ad sells one idea: the patient books inside WhatsApp and the booking appears in the clinic's schedule by itself. The part this app can honestly do without a backend is the conversation and the booking: `#/wa` is a chat-shaped assistant that reads the clinic's real free slots from the same store and writes a real request, then offers a `wa.me` deep link with the booking text so a person can send it from WhatsApp. The part it cannot do is being a WhatsApp bot on the clinic's number; that needs a WhatsApp Business API account, a webhook and a server, and the page says so at the bottom.
 
 ## Compared with the ads that inspired it
 

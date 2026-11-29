@@ -97,7 +97,7 @@ export default function Appointments() {
         <section className="card online">
           <div className="card-h"><h2><Icon name="globe" size={17} /> {t('Online booking requests')} <span className="count">{pending.length}</span></h2></div>
           <table className="tbl"><tbody>{pending.map((a) => { const c = contactOf(d, a); return (
-            <tr key={a.id}><td><b>{c.name}</b><small className="sub" dir="ltr">{c.phone}</small></td><td>{a.date} <span className="mono">{a.time}</span></td><td>{pick(d.doctors.find((x) => x.id === a.doctorId), 'name')}<small className="sub">{svc(a.service)}</small></td>
+            <tr key={a.id}><td><b>{c.name}</b>{a.source === 'whatsapp' && <span className="tag">WhatsApp</span>}<small className="sub" dir="ltr">{c.phone}</small></td><td>{a.date} <span className="mono">{a.time}</span></td><td>{pick(d.doctors.find((x) => x.id === a.doctorId), 'name')}<small className="sub">{svc(a.service)}</small></td>
               <td className="actions"><button className="btn sm primary" onClick={() => confirm(a)}><Icon name="check" size={14} /> {t('Confirm')}</button><button className="btn sm danger-o" onClick={() => decline(a)}>{t('Decline')}</button></td></tr>); })}</tbody></table>
         </section>
       )}

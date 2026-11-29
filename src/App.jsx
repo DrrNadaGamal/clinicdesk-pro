@@ -12,6 +12,7 @@ import Notify from './pages/Notify.jsx';
 import Accounts from './pages/Accounts.jsx';
 import { Team, Trash, ActivityLog, Settings } from './pages/Admin.jsx';
 import { Book, Queue } from './pages/Public.jsx';
+import WhatsAppBooking from './pages/WhatsAppBooking.jsx';
 
 function useOnline() {
   const [on, setOn] = useState(navigator.onLine);
@@ -44,6 +45,7 @@ function Login() {
         <div className="login-links">
           <Link to="/book" className="btn ghost"><Icon name="cal" size={16} /> {t('Open the patient booking page')}</Link>
           <Link to="/queue" className="btn ghost"><Icon name="tv" size={16} /> {t('Open the waiting-room screen')}</Link>
+          <Link to="/wa" className="btn ghost"><Icon name="send" size={16} /> {t('Try the WhatsApp booking chat')}</Link>
         </div>
         <p className="tiny muted">{t('Demo data is synthetic and stored only in this browser. It works offline once loaded.')}</p>
       </div>
@@ -55,8 +57,8 @@ export default function App() {
   const d = useData(); const { t, pick } = useT(); const online = useOnline(); const loc = useLocation();
   const [menu, setMenu] = useState(false);
   useEffect(() => setMenu(false), [loc.pathname]);
-  const pub = loc.pathname === '/book' || loc.pathname === '/queue';
-  if (pub) return <Routes><Route path="/book" element={<Book />} /><Route path="/queue" element={<Queue />} /></Routes>;
+  const pub = loc.pathname === '/book' || loc.pathname === '/queue' || loc.pathname === '/wa';
+  if (pub) return <Routes><Route path="/book" element={<Book />} /><Route path="/queue" element={<Queue />} /><Route path="/wa" element={<WhatsAppBooking />} /></Routes>;
   if (!d.session) return <Login />;
 
   const nav = [
@@ -82,7 +84,7 @@ export default function App() {
           <a href="#/queue" target="_blank" rel="noreferrer"><Icon name="tv" /><span className="label">{t('Waiting-room screen')}</span></a>
           <a href="#/book" target="_blank" rel="noreferrer"><Icon name="link" /><span className="label">{t('Patient booking page')}</span></a>
         </nav>
-        <div className="foot">ClinicDesk Pro v2.3 · {t('portfolio demo')}<br />{t('All records are synthetic.')}</div>
+        <div className="foot">ClinicDesk Pro v2.4 · {t('portfolio demo')}<br />{t('All records are synthetic.')}</div>
       </aside>
       <main className="main">
         <div className="appbar no-print">
