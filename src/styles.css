@@ -175,3 +175,15 @@ html[dir=rtl] .wa-bub.bot{border-bottom-left-radius:12px;border-bottom-right-rad
 .delta{font-weight:700}.delta.up{color:var(--ok)}.delta.down{color:#b3402a}
 .refcheck{display:flex;gap:8px;flex-wrap:wrap}.refcheck input{flex:1;min-width:140px}
 .rq-progress{height:10px;border-radius:99px;background:#e8edf3;overflow:hidden;margin:8px 0 12px}.rq-progress i{display:block;height:100%;background:var(--primary,#0e7c7b)}
+
+/* v2.7: tables that turn into cards on phones */
+@media (max-width:640px){
+  .tbl.stack thead{display:none}
+  .tbl.stack,.tbl.stack tbody,.tbl.stack tr,.tbl.stack td{display:block;width:100%}
+  .tbl.stack tr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px;background:#fff}
+  .tbl.stack td{border:0!important;padding:5px 0!important;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:end}
+  .tbl.stack td::before{content:attr(data-label);color:var(--muted);font-size:.78rem;font-weight:700;text-align:start;flex:0 0 auto}
+  .tbl.stack td[data-label=""]::before{display:none}
+  .tbl.stack td.actions{justify-content:flex-start;flex-wrap:wrap;padding-top:8px!important}
+  .tbl.stack td:first-child{font-size:1rem}
+}

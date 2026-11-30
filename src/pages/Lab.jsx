@@ -81,12 +81,12 @@ export default function Lab() {
       <section className="card">
         <div className="chips" style={{ marginBottom: 10 }}>{FILT.map(([k, l]) => <button key={k} className={`chip ${filter === k ? 'on' : ''}`} onClick={() => setFilter(k)}>{t(l)}</button>)}</div>
         {shown.length === 0 ? <Empty>{t('No lab orders here.')}</Empty> : (
-          <div className="scroll-x"><table className="tbl"><thead><tr><th>{t('Date')}</th><th>{t('Patient')}</th><th>{t('Tests')}</th><th>{t('Status')}</th><th /></tr></thead><tbody>
+          <div className="scroll-x"><table className="tbl stack"><thead><tr><th>{t('Date')}</th><th>{t('Patient')}</th><th>{t('Tests')}</th><th>{t('Status')}</th><th /></tr></thead><tbody>
             {shown.map((o) => (
-              <tr key={o.id}><td style={{ whiteSpace: 'nowrap' }}>{date(o.date)}</td><td><b>{pname(o.patientId)}</b><small className="sub">{pick(d.doctors.find((x) => x.id === o.doctorId) || {}, 'name')}</small></td>
-                <td>{o.tests.map((id) => (lang === 'ar' ? testById(id).ar : testById(id).en)).join('، ')}</td>
-                <td><Badge status={o.status} label={t({ ordered: 'Ordered', collected: 'Sample collected', resulted: 'Resulted' }[o.status])} />{abnormal(o) && <> <Badge status="high" label={t('Flagged')} /></>}</td>
-                <td className="actions">
+              <tr key={o.id}><td data-label={t('Date')} style={{ whiteSpace: 'nowrap' }}>{date(o.date)}</td><td data-label={t('Patient')}><b>{pname(o.patientId)}</b><small className="sub">{pick(d.doctors.find((x) => x.id === o.doctorId) || {}, 'name')}</small></td>
+                <td data-label={t('Tests')}>{o.tests.map((id) => (lang === 'ar' ? testById(id).ar : testById(id).en)).join('، ')}</td>
+                <td data-label={t('Status')}><Badge status={o.status} label={t({ ordered: 'Ordered', collected: 'Sample collected', resulted: 'Resulted' }[o.status])} />{abnormal(o) && <> <Badge status="high" label={t('Flagged')} /></>}</td>
+                <td className="actions" data-label="">
                   {o.status === 'ordered' && edit && <button className="btn sm" onClick={() => mark(o)}>{t('Sample collected')}</button>}
                   {o.status !== 'resulted' && edit && <button className="btn sm primary" onClick={() => setOpen({ o, ro: false })}>{t('Enter results')}</button>}
                   {o.status === 'resulted' && <button className="btn sm" onClick={() => setOpen({ o, ro: true })}>{t('View')}</button>}</td></tr>))}

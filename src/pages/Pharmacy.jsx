@@ -83,11 +83,11 @@ export default function Pharmacy() {
       <section className="card">
         <input className="search" placeholder={t('Search items')} value={q} onChange={(e) => setQ(e.target.value)} />
         {shown.length === 0 ? <Empty>{t('No items found.')}</Empty> : (
-          <div className="scroll-x"><table className="tbl"><thead><tr><th>{t('Item')}</th><th>{t('In stock')}</th><th>{t('Expiry date')}</th><th>{t('Price')}</th><th>{t('Status')}</th><th /></tr></thead><tbody>
+          <div className="scroll-x"><table className="tbl stack"><thead><tr><th>{t('Item')}</th><th>{t('In stock')}</th><th>{t('Expiry date')}</th><th>{t('Price')}</th><th>{t('Status')}</th><th /></tr></thead><tbody>
             {shown.map((i) => { const s = stateOf(i); return (
-              <tr key={i.id}><td><b>{nm(i)}</b><small className="sub">{i.unit} · {t('reorder at')} {dash(i.min)}</small></td><td className="mono"><b>{dash(i.qty)}</b></td><td style={{ whiteSpace: 'nowrap' }}>{date(i.exp)}</td><td>{money(i.price)}</td>
-                <td><Badge status={s} label={t(LABEL[s])} /></td>
-                <td className="actions"><button className="btn sm primary" disabled={s === 'expired' || i.qty === 0} onClick={() => setMove({ i, kind: 'out' })}>{t('Dispense')}</button><button className="btn sm" onClick={() => setMove({ i, kind: 'in' })}>{t('Receive')}</button><button className="btn sm" onClick={() => setEdit(i)}>{t('Edit')}</button></td></tr>); })}
+              <tr key={i.id}><td data-label={t('Item')}><b>{nm(i)}</b><small className="sub">{i.unit} · {t('reorder at')} {dash(i.min)}</small></td><td data-label={t('In stock')} className="mono"><b>{dash(i.qty)}</b></td><td data-label={t('Expiry date')} style={{ whiteSpace: 'nowrap' }}>{date(i.exp)}</td><td data-label={t('Price')}>{money(i.price)}</td>
+                <td data-label={t('Status')}><Badge status={s} label={t(LABEL[s])} /></td>
+                <td className="actions" data-label=""><button className="btn sm primary" disabled={s === 'expired' || i.qty === 0} onClick={() => setMove({ i, kind: 'out' })}>{t('Dispense')}</button><button className="btn sm" onClick={() => setMove({ i, kind: 'in' })}>{t('Receive')}</button><button className="btn sm" onClick={() => setEdit(i)}>{t('Edit')}</button></td></tr>); })}
           </tbody></table></div>)}
       </section>
       <section className="card"><div className="card-h"><h2>{t('Recent movements')}</h2></div>
