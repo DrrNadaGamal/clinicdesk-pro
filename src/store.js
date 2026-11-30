@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { uid } from './util.js';
 
 const DB_NAME = 'clinicdesk-pro';
-export const STORES = ['patients', 'doctors', 'appointments', 'visits', 'invoices', 'expenses', 'attachments', 'dental', 'procedures', 'vascular', 'vaccinations', 'growth', 'activity', 'outbox', 'waLeads', 'settings'];
+export const STORES = ['patients', 'doctors', 'appointments', 'visits', 'invoices', 'expenses', 'attachments', 'dental', 'procedures', 'vascular', 'vaccinations', 'growth', 'activity', 'outbox', 'waLeads', 'labOrders', 'stock', 'stockMoves', 'settings'];
 let db = null;
 let state = { ready: false, session: null };
 const subs = new Set();
@@ -17,7 +17,7 @@ export const useData = () => useSyncExternalStore(subscribe, getState);
 
 function openDB() {
   return new Promise((res, rej) => {
-    const r = indexedDB.open(DB_NAME, 3);
+    const r = indexedDB.open(DB_NAME, 4);
     r.onupgradeneeded = () => { const d = r.result; [...STORES, 'blobs'].forEach((s) => { if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: 'id' }); }); };
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
@@ -42,7 +42,7 @@ export const PERMS = [
   'patients.view', 'patients.edit', 'clinical.view', 'clinical.edit', 'appointments.manage',
   'billing.view', 'billing.edit', 'reports.view', 'trash.manage', 'team.manage', 'log.view', 'settings.edit',
 ];
-const STORE_PERM = { visits: 'clinical.edit', attachments: 'clinical.edit', dental: 'clinical.edit', procedures: 'clinical.edit', vascular: 'clinical.edit', vaccinations: 'clinical.edit', growth: 'clinical.edit', invoices: 'billing.edit', expenses: 'billing.edit', patients: 'patients.edit', doctors: 'settings.edit' };
+const STORE_PERM = { labOrders: 'clinical.edit', visits: 'clinical.edit', attachments: 'clinical.edit', dental: 'clinical.edit', procedures: 'clinical.edit', vascular: 'clinical.edit', vaccinations: 'clinical.edit', growth: 'clinical.edit', invoices: 'billing.edit', expenses: 'billing.edit', patients: 'patients.edit', doctors: 'settings.edit' };
 export function can(perm, s = state) {
   const u = s.session; if (!u || !s.settings) return false;
   return !!(s.settings.perms[u.role] || {})[perm];
@@ -98,6 +98,12 @@ export async function boot(seedFn) {
   db = await openDB();
   await reloadAll();
   if (!state.settings) { await seedFn({ save, putBlob, bulk }); await reloadAll(); }
+  // v2.7: lab + pharmacy-lite demo data, added once, also for browsers that already hold v2.6 data
+  if (!(state.settings || {}).labSeeded && !state.labOrders.length && !state.stock.length) {
+    const { buildLabPharmSeed } = await import('./labdata.js'); const s = buildLabPharmSeed(state.patients, state.doctors);
+    await bulk('labOrders', s.orders); await bulk('stock', s.stock); await bulk('stockMoves', s.moves);
+    await bulk('settings', [{ ...state.settings, labSeeded: true }]); await reloadAll();
+  }
   restoreSession();
   if (bc) { let t; bc.onmessage = () => { clearTimeout(t); t = setTimeout(async () => { const sess = state.session; await reloadAll(); if (sess) { const u = state.settings.users.find((x) => x.id === sess.id); state = { ...state, session: u || null }; emit(); } }, 60); }; }
 }

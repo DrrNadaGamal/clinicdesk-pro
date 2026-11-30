@@ -52,7 +52,7 @@ export function Modal({ title, onClose, children, wide, foot }) {
   );
 }
 
-const STATUS_COLOR = { scheduled: 'info', checked_in: 'warn', in_progress: 'primary', completed: 'ok', cancelled: 'muted', no_show: 'danger', pending: 'accent', declined: 'muted', paid: 'ok', partial: 'warn', unpaid: 'danger', overdue: 'danger', due: 'warn' };
+const STATUS_COLOR = { scheduled: 'info', checked_in: 'warn', in_progress: 'primary', completed: 'ok', cancelled: 'muted', no_show: 'danger', pending: 'accent', declined: 'muted', paid: 'ok', partial: 'warn', unpaid: 'danger', overdue: 'danger', due: 'warn', ordered: 'warn', collected: 'info', resulted: 'ok', high: 'danger', low: 'warn', normal: 'ok', lowstock: 'danger', expiring: 'warn', expired: 'danger', instock: 'ok' };
 export function Badge({ status, label }) {
   const { t } = useT();
   const L = { scheduled: 'Scheduled', checked_in: 'Waiting', in_progress: 'With doctor', completed: 'Completed', cancelled: 'Cancelled', no_show: 'No-show', pending: 'Needs confirmation', declined: 'Declined', paid: 'Paid', partial: 'Partly paid', unpaid: 'Unpaid', overdue: 'Overdue', due: 'Due' };

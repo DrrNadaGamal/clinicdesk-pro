@@ -103,3 +103,9 @@ MIT
 - **Dashboard:** average wait today (from check-in to being called in, measured from real timestamps now stored on each appointment), longest current wait, change vs yesterday, and a per-doctor "load today" bar (booked vs capacity).
 - **Reminder queue** on the Messages page: progress for the chosen day and a "Remind next" button that opens the next unsent WhatsApp reminder. Still one tap per patient; no automatic sending.
 - Demo seed data now carries synthetic check-in times so the average wait has numbers on a fresh load.
+
+## What v2.7 adds (lab and pharmacy-lite)
+
+- **Lab** (`#/lab`): order tests for a patient from a catalog of 10 common tests, mark the sample collected, type the results in. Each result is flagged low / normal / high against typical **adult** reference ranges (sex-specific where they differ); children get no automatic flag. Resulted orders can be sent to the patient on WhatsApp (prefilled, one tap). Orders live in the permission-checked store (`clinical.edit` to order or enter results).
+- **Pharmacy** (`#/pharmacy`): clinic stock with reorder levels and expiry dates, dispense (optionally to a patient; blocked when the item is expired or the quantity exceeds stock), receive stock, add/edit items, movement log, low-stock and expiring-soon counts, and a reorder-list CSV.
+- Limits: results are typed by staff, nothing connects to an analyzer or outside lab; the reference ranges are demo values a doctor must confirm; stock has one expiry per item (no batches), no suppliers or purchase prices, and dispensing does not add to an invoice. All names, orders and quantities are synthetic.

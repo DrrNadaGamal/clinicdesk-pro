@@ -1,0 +1,101 @@
+import { useState } from 'react';
+import { useData, save, log, can } from '../store.js';
+import { useT } from '../i18n.jsx';
+import { Modal, Icon, Badge, Empty, Field } from '../ui.jsx';
+import { today, uid, waLink } from '../util.js';
+import { LAB_TESTS, testById, rangeFor, flagOf, fmtRange } from '../labdata.js';
+
+const FLAG_LABEL = { normal: 'Normal', low: 'Low', high: 'High', nochild: 'No auto-flag (child)' };
+
+function OrderModal({ onClose }) {
+  const d = useData(); const { t, lang, pick } = useT();
+  const [q, setQ] = useState(''); const [pid, setPid] = useState(''); const [doctorId, setDoctorId] = useState(d.doctors[0].id); const [tests, setTests] = useState([]); const [note, setNote] = useState(''); const [err, setErr] = useState('');
+  const matches = q.length > 1 ? d.patients.filter((p) => !p.deleted && (p.name.toLowerCase().includes(q.toLowerCase()) || p.fileNo.toLowerCase().includes(q.toLowerCase()))).slice(0, 5) : [];
+  const chosen = d.patients.find((p) => p.id === pid);
+  const toggle = (id) => setTests(tests.includes(id) ? tests.filter((x) => x !== id) : [...tests, id]);
+  const submit = async () => {
+    if (!pid) return setErr(t('Choose a patient first.')); if (!tests.length) return setErr(t('Pick at least one test.'));
+    await save('labOrders', { id: uid('lo'), patientId: pid, doctorId, tests, date: today(), status: 'ordered', note, results: {} });
+    log('lab order created', 'lab', `${chosen.name}: ${tests.length} tests`); onClose();
+  };
+  return (
+    <Modal title={t('New lab order')} onClose={onClose} foot={<><button className="btn" onClick={onClose}>{t('Cancel')}</button><button className="btn primary" onClick={submit}>{t('Create order')}</button></>}>
+      {chosen ? <div className="summary"><b>{chosen.name}</b> · {chosen.fileNo} <button className="btn sm" onClick={() => { setPid(''); setQ(''); }}>{t('Change')}</button></div> : (
+        <><input className="search" placeholder={t('Search patient by name or file number')} value={q} onChange={(e) => setQ(e.target.value)} />
+          {matches.length > 0 && <ul className="pick-list">{matches.map((p) => <li key={p.id} onClick={() => setPid(p.id)}><b>{p.name}</b> <span className="muted">{p.fileNo}</span></li>)}</ul>}</>
+      )}
+      <Field label={t('Ordering doctor')}><select value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>{d.doctors.map((x) => <option key={x.id} value={x.id}>{pick(x, 'name')}</option>)}</select></Field>
+      <h4>{t('Tests')}</h4>
+      <div className="chips">{LAB_TESTS.map((x) => <button key={x.id} className={`chip ${tests.includes(x.id) ? 'on' : ''}`} onClick={() => toggle(x.id)}>{lang === 'ar' ? x.ar : x.en}</button>)}</div>
+      <Field label={t('Note (optional)')}><input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+      {err && <p className="err">{err}</p>}
+    </Modal>
+  );
+}
+
+function ResultModal({ order, onClose, readOnly }) {
+  const d = useData(); const { t, lang, pick, date } = useT();
+  const p = d.patients.find((x) => x.id === order.patientId); const [vals, setVals] = useState({ ...order.results });
+  const doctor = d.doctors.find((x) => x.id === order.doctorId);
+  const allIn = order.tests.every((id) => vals[id] !== undefined && vals[id] !== '' && !Number.isNaN(Number(vals[id])));
+  const store = async () => { await save('labOrders', { ...order, results: vals, status: 'resulted', resultedAt: today() }); log('lab results entered', 'lab', p?.name); onClose(); };
+  const text = () => [`${d.settings.clinic[lang === 'ar' ? 'nameAr' : 'name']}`, `${t('Lab results')} · ${p?.name} · ${date(order.date)}`, ...order.tests.map((id) => { const x = testById(id); const f = flagOf(x, vals[id], p); return `${lang === 'ar' ? x.ar : x.en}: ${vals[id] ?? '-'} ${x.unit}${f && f !== 'normal' && f !== 'nochild' ? ` (${t(FLAG_LABEL[f])})` : ''}`; }), t('Please review these results with your doctor.')].join('\n');
+  return (
+    <Modal wide title={`${t('Lab results')} · ${p?.name}`} onClose={onClose} foot={<>
+      {order.status === 'resulted' && <a className="btn" href={waLink(p?.phone, text())} target="_blank" rel="noreferrer"><Icon name="send" size={14} /> {t('Send on WhatsApp')}</a>}
+      <button className="btn" onClick={onClose}>{t('Close')}</button>
+      {!readOnly && <button className="btn primary" disabled={!allIn} onClick={store}>{t('Save results')}</button>}</>}>
+      <p className="muted">{date(order.date)} · {pick(doctor || {}, 'name')} {order.note ? `· ${order.note}` : ''}</p>
+      <div className="scroll-x"><table className="tbl"><thead><tr><th>{t('Test')}</th><th>{t('Result')}</th><th>{t('Reference (adult)')}</th><th>{t('Flag')}</th></tr></thead><tbody>
+        {order.tests.map((id) => { const x = testById(id); const f = flagOf(x, vals[id], p); return (
+          <tr key={id}><td><b>{lang === 'ar' ? x.ar : x.en}</b></td>
+            <td>{readOnly ? <b>{vals[id]} {x.unit}</b> : <span className="row-gap"><input style={{ width: 90 }} dir="ltr" inputMode="decimal" value={vals[id] ?? ''} onChange={(e) => setVals({ ...vals, [id]: e.target.value })} /> {x.unit}</span>}</td>
+            <td className="mono">{fmtRange(rangeFor(x, p))} {x.unit}</td>
+            <td>{f ? <Badge status={f === 'nochild' ? 'collected' : f} label={t(FLAG_LABEL[f])} /> : ''}</td></tr>); })}
+      </tbody></table></div>
+      <p className="tiny muted">{t('Reference ranges are typical adult values for the demo flag only. Your lab’s own ranges apply, and children get no automatic flag. A doctor interprets every result.')}</p>
+    </Modal>
+  );
+}
+
+export default function Lab() {
+  const d = useData(); const { t, lang, pick, date } = useT(); const edit = can('clinical.edit');
+  const [filter, setFilter] = useState('all'); const [neu, setNeu] = useState(false); const [open, setOpen] = useState(null);
+  const orders = [...(d.labOrders || [])].filter((o) => !o.deleted).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  const shown = orders.filter((o) => filter === 'all' || o.status === filter);
+  const count = (s) => orders.filter((o) => o.status === s).length;
+  const abnormal = (o) => o.status === 'resulted' && o.tests.some((id) => { const f = flagOf(testById(id), o.results[id], d.patients.find((p) => p.id === o.patientId)); return f === 'low' || f === 'high'; });
+  const pname = (id) => d.patients.find((p) => p.id === id)?.name || '-';
+  const dash = (n) => (lang === 'ar' ? n.toLocaleString('ar-EG') : n);
+  const FILT = [['all', 'All'], ['ordered', 'Ordered'], ['collected', 'Sample collected'], ['resulted', 'Resulted']];
+  const mark = async (o) => { await save('labOrders', { ...o, status: 'collected', collectedAt: today() }); log('lab sample collected', 'lab', pname(o.patientId)); };
+  return (
+    <>
+      <div className="topbar"><div><h1>{t('Lab')}</h1><p className="muted">{t('Orders, results and flags for the clinic’s own tests.')}</p></div>
+        {edit && <button className="btn primary" onClick={() => setNeu(true)}><Icon name="plus" size={16} /> {t('New lab order')}</button>}</div>
+      <div className="stats">
+        <div className="stat"><span className="k">{t('Waiting for sample')}</span><b>{dash(count('ordered'))}</b><small>{t('ordered, not collected')}</small></div>
+        <div className="stat"><span className="k">{t('Waiting for results')}</span><b>{dash(count('collected'))}</b><small>{t('sample collected')}</small></div>
+        <div className="stat"><span className="k">{t('Flagged results')}</span><b className={orders.filter(abnormal).length ? 'neg' : ''}>{dash(orders.filter(abnormal).length)}</b><small>{t('outside the adult reference range')}</small></div>
+      </div>
+      <section className="card">
+        <div className="chips" style={{ marginBottom: 10 }}>{FILT.map(([k, l]) => <button key={k} className={`chip ${filter === k ? 'on' : ''}`} onClick={() => setFilter(k)}>{t(l)}</button>)}</div>
+        {shown.length === 0 ? <Empty>{t('No lab orders here.')}</Empty> : (
+          <div className="scroll-x"><table className="tbl"><thead><tr><th>{t('Date')}</th><th>{t('Patient')}</th><th>{t('Tests')}</th><th>{t('Status')}</th><th /></tr></thead><tbody>
+            {shown.map((o) => (
+              <tr key={o.id}><td style={{ whiteSpace: 'nowrap' }}>{date(o.date)}</td><td><b>{pname(o.patientId)}</b><small className="sub">{pick(d.doctors.find((x) => x.id === o.doctorId) || {}, 'name')}</small></td>
+                <td>{o.tests.map((id) => (lang === 'ar' ? testById(id).ar : testById(id).en)).join('، ')}</td>
+                <td><Badge status={o.status} label={t({ ordered: 'Ordered', collected: 'Sample collected', resulted: 'Resulted' }[o.status])} />{abnormal(o) && <> <Badge status="high" label={t('Flagged')} /></>}</td>
+                <td className="actions">
+                  {o.status === 'ordered' && edit && <button className="btn sm" onClick={() => mark(o)}>{t('Sample collected')}</button>}
+                  {o.status !== 'resulted' && edit && <button className="btn sm primary" onClick={() => setOpen({ o, ro: false })}>{t('Enter results')}</button>}
+                  {o.status === 'resulted' && <button className="btn sm" onClick={() => setOpen({ o, ro: true })}>{t('View')}</button>}</td></tr>))}
+          </tbody></table></div>
+        )}
+      </section>
+      <div className="infobox">{t('Honest note: this tracks orders and results typed in by staff. It is not connected to a lab analyzer or an outside lab, and the flags use typical adult ranges.')}</div>
+      {neu && <OrderModal onClose={() => setNeu(false)} />}
+      {open && <ResultModal order={open.o} readOnly={open.ro} onClose={() => setOpen(null)} />}
+    </>
+  );
+}
