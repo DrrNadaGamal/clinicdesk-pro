@@ -265,3 +265,14 @@ Object.assign(AR, {
   'Enter a quantity above zero.': 'اكتب كمية أكبر من صفر.', 'This item is expired and cannot be dispensed.': 'الصنف ده منتهي ومينفعش يتصرف.', 'Only {n} left in stock.': 'المتبقي {n} بس في المخزون.',
   'Patient (optional): search by name': 'المريض (اختياري): ابحث بالاسم', 'New expiry date (optional)': 'تاريخ انتهاء جديد (اختياري)', 'One expiry date per item: the app does not track separate batches.': 'تاريخ انتهاء واحد لكل صنف: التطبيق مش بيفرق بين التشغيلات.',
 });
+Object.assign(AR, {
+  'Staff & commission': 'الفريق والعمولات', 'Doctor schedules, time off, and the monthly pay report.': 'جداول الأطباء والإجازات وتقرير المستحقات الشهري.', 'Add time off': 'إضافة إجازة', 'Time off': 'الإجازات', 'No upcoming time off.': 'لا توجد إجازات قادمة.',
+  'Weekly schedule': 'الجدول الأسبوعي', 'Schedule and pay': 'الجدول والأجر', 'Working days': 'أيام العمل', 'From': 'من', 'To': 'إلى', 'Reason (optional)': 'السبب (اختياري)',
+  'Commission (% of collected, before VAT)': 'العمولة (٪ من المحصّل قبل الضريبة)', 'Fixed monthly pay (EGP)': 'راتب شهري ثابت (جنيه)', 'The end time must be after the start time.': 'وقت النهاية لازم يكون بعد البداية.',
+  '{n} upcoming appointments fall outside the new schedule. They are not moved or cancelled; contact those patients.': '{n} مواعيد قادمة خارج الجدول الجديد. مش هتتنقل ولا هتتلغي، كلّمي المرضى دول.',
+  '{n} existing appointments fall in this period. They are not cancelled; contact those patients.': '{n} مواعيد موجودة في الفترة دي. مش هتتلغي، كلّمي المرضى دول.',
+  'Patients cannot book this doctor on these days, on the booking page or in the WhatsApp chat.': 'المرضى مش هيقدروا يحجزوا مع الدكتور في الأيام دي، لا من صفحة الحجز ولا من شات واتساب.',
+  'Monthly pay report': 'تقرير المستحقات الشهري', 'Collected (net of VAT)': 'المحصّل (بدون الضريبة)', 'Commission': 'العمولة', 'Fixed pay': 'الثابت', 'Total payable': 'الإجمالي المستحق',
+  'Not linked to a doctor (invoices made without an appointment): {n}. Not included above.': 'غير مرتبط بدكتور (فواتير بدون موعد): {n}. غير محسوب فوق.',
+  'Commission is a percentage of the money actually collected this month on that doctor’s appointments, with VAT taken out. Rates here are demo values: set your own agreement per doctor with Edit.': 'العمولة نسبة من الفلوس اللي اتحصّلت فعلًا الشهر ده على مواعيد الدكتور بعد خصم الضريبة. النسب هنا قيم تجريبية: حددي اتفاقك مع كل دكتور من تعديل.',
+});

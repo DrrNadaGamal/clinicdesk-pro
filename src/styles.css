@@ -187,3 +187,11 @@ html[dir=rtl] .wa-bub.bot{border-bottom-left-radius:12px;border-bottom-right-rad
   .tbl.stack td.actions{justify-content:flex-start;flex-wrap:wrap;padding-top:8px!important}
   .tbl.stack td:first-child{font-size:1rem}
 }
+
+/* v2.8: staff page */
+.shift{display:inline-block;font-size:.78rem;font-weight:700;padding:3px 8px;border-radius:8px;background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--ink);border:1px solid color-mix(in srgb,var(--c) 40%,#fff);white-space:nowrap}
+.tbl.sched td{text-align:center}.tbl.sched td:first-child,.tbl.sched th:first-child{text-align:start}
+.sched-cards{display:none}.sched-card{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:12px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:6px}
+.chip.off{opacity:.45}
+.total-row td{border-top:2px solid var(--line)!important}
+@media (max-width:640px){.tbl.sched{display:none}.sched-cards{display:block}}

@@ -104,6 +104,12 @@ export async function boot(seedFn) {
     await bulk('labOrders', s.orders); await bulk('stock', s.stock); await bulk('stockMoves', s.moves);
     await bulk('settings', [{ ...state.settings, labSeeded: true }]); await reloadAll();
   }
+  // v2.8: demo commission rates for doctors, added once (rates are editable on the Staff page)
+  if (!(state.settings || {}).staffSeeded && state.doctors.length) {
+    const demo = [40, 45, 40, 35];
+    await bulk('doctors', state.doctors.map((x, i) => ({ ...x, commission: x.commission ?? demo[i % demo.length], fixed: x.fixed ?? 0, off: x.off || [] })));
+    await bulk('settings', [{ ...state.settings, staffSeeded: true }]); await reloadAll();
+  }
   restoreSession();
   if (bc) { let t; bc.onmessage = () => { clearTimeout(t); t = setTimeout(async () => { const sess = state.session; await reloadAll(); if (sess) { const u = state.settings.users.find((x) => x.id === sess.id); state = { ...state, session: u || null }; emit(); } }, 60); }; }
 }

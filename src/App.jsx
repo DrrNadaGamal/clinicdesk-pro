@@ -4,6 +4,7 @@ import { useData, can, signIn, signOut } from './store.js';
 import { useT } from './i18n.jsx';
 import { Icon, Avatar } from './ui.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import Staff from './pages/Staff.jsx';
 import Lab from './pages/Lab.jsx';
 import Pharmacy from './pages/Pharmacy.jsx';
 import Patients from './pages/Patients.jsx';
@@ -72,6 +73,7 @@ export default function App() {
     can('clinical.view') && ['/lab', 'Lab', 'chart'],
     (can('clinical.edit') || can('appointments.manage')) && ['/pharmacy', 'Pharmacy', 'shield'],
     (can('billing.view') || can('reports.view')) && ['/accounts', 'Accounts', 'wallet'],
+    can('team.manage') && ['/staff', 'Staff & commission', 'users'],
     can('team.manage') && ['/team', 'Team & permissions', 'shield'],
     can('trash.manage') && ['/trash', 'Recycle bin', 'trash'],
     can('log.view') && ['/log', 'Activity log', 'log'],
@@ -88,7 +90,7 @@ export default function App() {
           <a href="#/queue" target="_blank" rel="noreferrer"><Icon name="tv" /><span className="label">{t('Waiting-room screen')}</span></a>
           <a href="#/book" target="_blank" rel="noreferrer"><Icon name="link" /><span className="label">{t('Patient booking page')}</span></a>
         </nav>
-        <div className="foot">ClinicDesk Pro v2.7 · {t('portfolio demo')}<br />{t('All records are synthetic.')}</div>
+        <div className="foot">ClinicDesk Pro v2.8 · {t('portfolio demo')}<br />{t('All records are synthetic.')}</div>
       </aside>
       <main className="main">
         <div className="appbar no-print">
@@ -109,6 +111,7 @@ export default function App() {
           <Route path="/accounts" element={(can('billing.view') || can('reports.view')) ? <Accounts /> : <Navigate to="/" replace />} />
           <Route path="/lab" element={guard('clinical.view', <Lab />)} />
           <Route path="/pharmacy" element={(can('clinical.edit') || can('appointments.manage')) ? <Pharmacy /> : <Navigate to="/" replace />} />
+          <Route path="/staff" element={guard('team.manage', <Staff />)} />
           <Route path="/team" element={guard('team.manage', <Team />)} />
           <Route path="/trash" element={guard('trash.manage', <Trash />)} />
           <Route path="/log" element={guard('log.view', <ActivityLog />)} />
