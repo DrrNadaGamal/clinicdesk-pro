@@ -238,3 +238,12 @@ export const AR = {
   'Nice to meet you, {name}. Which of the times above suits you?': 'أهلاً يا {name}. تحب أنهي ميعاد من اللي فوق؟',
   'Nice to meet you, {name}. Let us continue.': 'أهلاً يا {name}. نكمل.',
 };
+Object.assign(AR, {
+  'No booking found with this reference.': 'مفيش حجز بالرقم ده.', 'This booking is for another day.': 'الحجز ده في يوم تاني.', 'Confirm this booking first, then check the patient in.': 'أكّد الحجز الأول وبعدين سجّل وصول المريض.', 'Already handled.': 'اتعامل معاه قبل كده.', 'Checked in': 'تم تسجيل الوصول',
+  'vs yesterday': 'عن امبارح', 'Average wait today': 'متوسط الانتظار اليوم', 'min': 'د', 'longest waiting now': 'أطول انتظار حاليًا', 'from check-in to being called in': 'من تسجيل الوصول لحد الدخول',
+  'Doctor load today': 'ضغط الأطباء اليوم', 'No doctor works today.': 'مفيش أطباء شغالين النهارده.', 'Booked appointments against the doctor’s capacity today (slots, or the daily cap when working by turn number).': 'المواعيد المحجوزة مقابل طاقة الدكتور النهارده (مواعيد، أو الحد اليومي لو بالدور).',
+  'Check in by booking reference': 'تسجيل الوصول برقم الحجز', 'Check in': 'تسجيل وصول', 'Booking reference': 'رقم الحجز', 'Type the reference from the patient’s confirmation, or scan its QR code with a scanner that types into this box.': 'اكتب رقم الحجز من رسالة المريض، أو اقرأ الـ QR بقارئ يكتب في الخانة دي.',
+  'Specialty': 'التخصص', 'All': 'الكل', 'Free times today': 'متاح النهارده', 'Not available today': 'غير متاح النهارده',
+  'Show this code at reception. It carries your booking reference; the clinic still confirms the time by message.': 'اعرض الكود ده عند الاستقبال. فيه رقم حجزك، والعيادة بتأكد الميعاد برسالة.',
+  'Reminder queue': 'طابور التذكيرات', 'Remind next': 'ذكّر التالي', 'Everyone on this day has been messaged.': 'اتبعتت رسالة لكل مرضى اليوم ده.', 'One tap per patient: the app opens WhatsApp with the text filled in and you press send. Sending without a click needs a WhatsApp Business or SMS account, which this demo does not have.': 'ضغطة لكل مريض: التطبيق بيفتح واتساب بالنص جاهز وانتي بتدوسي إرسال. الإرسال التلقائي محتاج حساب واتساب بيزنس أو SMS وده مش موجود في النسخة التجريبية.',
+});

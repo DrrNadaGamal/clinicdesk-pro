@@ -82,6 +82,8 @@ export default function Notify() {
   const [msg, setMsg] = useState(null); const [day, setDay] = useState(addDays(T, 1)); const [rep, setRep] = useState(null);
   const list = d.appointments.filter((a) => !a.deleted && a.date === day && (a.status === 'scheduled' || a.status === 'pending')).sort((a, b) => a.time.localeCompare(b.time));
   const sent = (a, k) => d.outbox.some((o) => o.apptId === a.id && o.kind === k);
+  const kindOf = (a) => (a.status === 'pending' ? 'confirm' : 'reminder');
+  const doneN = list.filter((a) => sent(a, kindOf(a))).length; const next = list.find((a) => !sent(a, kindOf(a)));
   const log_ = [...d.outbox].sort((a, b) => b.ts - a.ts).slice(0, 12);
   return (
     <>
@@ -95,6 +97,14 @@ export default function Notify() {
           <button className="btn primary" onClick={() => setRep({ kind: 'morning', dateKey: T })}><Icon name="bell" size={14} /> {t('Morning summary')}</button>
           <button className="btn" onClick={() => setRep({ kind: 'close', dateKey: T })}><Icon name="check" size={14} /> {t('End of day')}</button>
         </div>
+      </section>
+      <section className="card reports">
+        <div className="card-h"><h2><Icon name="bell" size={17} /> {t('Reminder queue')}</h2><span className="tag">{doneN}/{list.length}</span></div>
+        <div className="rq-progress"><i style={{ width: (list.length ? (doneN / list.length) * 100 : 0) + '%' }} /></div>
+        {list.length === 0 ? <p className="muted">{t('No appointments to remind on this day.')}</p> : next
+          ? <div className="row-gap"><button className="btn primary" onClick={() => setMsg({ a: next, kind: kindOf(next) })}><Icon name="send" size={14} /> {t('Remind next')}: {contactOf(d, next).name} · {next.time}</button></div>
+          : <p className="ok-s"><Icon name="check" size={14} /> {t('Everyone on this day has been messaged.')}</p>}
+        <p className="tiny muted">{t('One tap per patient: the app opens WhatsApp with the text filled in and you press send. Sending without a click needs a WhatsApp Business or SMS account, which this demo does not have.')}</p>
       </section>
       <div className="grid2">
         <section className="card"><div className="card-h"><h2>{t('Appointments on {day}', { day: date(day) })}</h2></div>

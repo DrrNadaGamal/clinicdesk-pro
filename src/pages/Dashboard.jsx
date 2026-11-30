@@ -1,7 +1,10 @@
 import { Link } from 'react-router-dom';
+import { useState } from 'react';
 import { useData, can } from '../store.js';
 import { useT } from '../i18n.jsx';
 import { Badge, Bars, Icon } from '../ui.jsx';
+import { setStatus } from './Appointments.jsx';
+import { allSlots, isWorkingDay } from '../util.js';
 import { today, addDays, invoiceTotals, live, monthKey, ageOf } from '../util.js';
 import { cardFor, counts, nextDose } from '../vax.js';
 
@@ -32,6 +35,26 @@ export default function Dashboard() {
   const showFin = can('reports.view'); const showBill = can('billing.view');
   const dash = (n) => (lang === 'ar' ? n.toLocaleString('ar-EG') : n);
   const greet = d.session && pick(d.session, 'name');
+  const [refIn, setRefIn] = useState(''); const [refMsg, setRefMsg] = useState(null);
+  const yesterday = appts.filter((a) => a.date === addDays(T, -1) && live(a) && a.status !== 'declined' && a.status !== 'pending').length;
+  const delta = todays.length - yesterday;
+  const waits = todays.filter((a) => a.checkedAt && a.startedAt).map((a) => Math.round((a.startedAt - a.checkedAt) / 60000));
+  const avgWait = waits.length ? Math.round(waits.reduce((s, x) => s + x, 0) / waits.length) : null;
+  const longest = todays.filter((a) => a.status === 'checked_in' && a.checkedAt).reduce((m, a) => Math.max(m, Math.round((Date.now() - a.checkedAt) / 60000)), 0);
+  const load = docs.filter((x) => isWorkingDay(x, T)).map((x) => {
+    const cap = x.bookingMode === 'turn' ? (x.maxPerDay || allSlots(x).length) : allSlots(x).length;
+    const used = todays.filter((a) => a.doctorId === x.id && a.status !== 'pending' && a.status !== 'declined').length;
+    return { doc: x, cap, used, pct: Math.min(100, Math.round((used / cap) * 100)) };
+  });
+  const checkIn = async () => {
+    const code = refIn.trim().replace(/^CLINICDESK:/i, '').toUpperCase(); if (!code) return;
+    const a = appts.find((x) => x.ref?.toUpperCase() === code);
+    if (!a) return setRefMsg({ bad: true, text: t('No booking found with this reference.') });
+    if (a.date !== T) return setRefMsg({ bad: true, text: t('This booking is for another day.') });
+    if (a.status === 'pending') return setRefMsg({ bad: true, text: t('Confirm this booking first, then check the patient in.') });
+    if (a.status !== 'scheduled') return setRefMsg({ bad: true, text: t('Already handled.') });
+    await setStatus(d, a, 'checked_in'); setRefIn(''); setRefMsg({ text: `${t('Checked in')}: ${pname(a)} · ${a.time}` });
+  };
   const vaxDue = d.patients.filter((p) => !p.deleted && p.birth && ageOf(p.birth) < 18)
     .map((p) => { const card = cardFor(p, d.vaccinations); const c = counts(card); return { p, c, next: nextDose(card) }; })
     .filter((x) => x.c.overdue + x.c.due > 0)
@@ -41,7 +64,8 @@ export default function Dashboard() {
       <div className="topbar"><div><h1>{t('Hello, {name}', { name: greet })}</h1><p className="muted">{t('Here is how the clinic looks today.')}</p></div>
         {can('appointments.manage') && <Link className="btn primary" to="/appointments"><Icon name="plus" size={16} /> {t('New appointment')}</Link>}</div>
       <div className="stats">
-        <div className="stat"><span className="k">{t("Today's appointments")}</span><b>{dash(todays.length)}</b><small>{dash(waiting)} {t('waiting now')}</small></div>
+        <div className="stat"><span className="k">{t("Today's appointments")}</span><b>{dash(todays.length)}</b><small>{dash(waiting)} {t('waiting now')} · <span className={`delta ${delta >= 0 ? 'up' : 'down'}`}>{delta >= 0 ? '▲' : '▼'} {dash(Math.abs(delta))}</span> {t('vs yesterday')}</small></div>
+        <div className="stat"><span className="k">{t('Average wait today')}</span><b>{avgWait === null ? '-' : `${dash(avgWait)} ${t('min')}`}</b><small>{waiting > 0 ? `${t('longest waiting now')}: ${dash(longest)} ${t('min')}` : t('from check-in to being called in')}</small></div>
         {can('appointments.manage') && <Link to="/appointments" className="stat link"><span className="k">{t('Online requests')}</span><b>{dash(pending.length)}</b><small>{t('need your confirmation')}</small></Link>}
         {showBill && <div className="stat"><span className="k">{t('Outstanding balance')}</span><b>{money(outstanding)}</b><small>{dash(overdue.length)} {t('overdue installments')}</small></div>}
         {showFin && <div className="stat"><span className="k">{t('This month: income')}</span><b>{money(cur.income)}</b><small>{t('expenses')} {money(cur.expenses)}</small></div>}
@@ -75,6 +99,16 @@ export default function Dashboard() {
               <p className="tiny muted">{t('From the vaccination card of every child under 18, against the clinic’s schedule.')}</p>
             </section>
           )}
+          <section className="card"><div className="card-h"><h2><Icon name="users" size={17} /> {t('Doctor load today')}</h2></div>
+            {load.length === 0 ? <div className="empty">{t('No doctor works today.')}</div> : load.map(({ doc: x, cap, used, pct }) => (
+              <div className="load-row" key={x.id} style={{ '--c': x.color }}><div><b>{pick(x, 'name')}</b><small>{pick(x, 'specialty')}</small></div><div className="bar"><i style={{ width: pct + '%' }} /></div><b>{dash(used)}/{dash(cap)}</b></div>))}
+            <p className="tiny muted">{t('Booked appointments against the doctor’s capacity today (slots, or the daily cap when working by turn number).')}</p>
+          </section>
+          {can('appointments.manage') && <section className="card"><div className="card-h"><h2><Icon name="check" size={17} /> {t('Check in by booking reference')}</h2></div>
+            <div className="refcheck"><input dir="ltr" value={refIn} onChange={(e) => setRefIn(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && checkIn()} placeholder="CD-XXXXX" aria-label={t('Booking reference')} /><button className="btn primary" onClick={checkIn}>{t('Check in')}</button></div>
+            {refMsg && <p className={refMsg.bad ? 'err' : 'ok-s'}>{refMsg.text}</p>}
+            <p className="tiny muted">{t('Type the reference from the patient’s confirmation, or scan its QR code with a scanner that types into this box.')}</p>
+          </section>}
           <section className="card"><div className="card-h"><h2>{t('Needs attention')}</h2></div>
             <ul className="todo">
               {pending.length > 0 && can('appointments.manage') && <li><Icon name="clock" size={16} /><Link to="/appointments">{t('{n} online booking requests are waiting for confirmation', { n: dash(pending.length) })}</Link></li>}

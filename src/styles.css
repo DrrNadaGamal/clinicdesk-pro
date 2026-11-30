@@ -162,3 +162,16 @@ html[dir=rtl] .wa-bub.bot{border-bottom-left-radius:12px;border-bottom-right-rad
 .wa-remind-btns button.on{background:#128c7e;color:#fff;border-color:#128c7e}
 .small-p{font-size:.78rem}
 .leads .actions{display:flex;gap:6px;flex-wrap:wrap}
+
+/* v2.6: QR, specialty filter, day load, reminder queue */
+.qr{display:block;margin:10px auto;border:1px solid var(--line);border-radius:12px;padding:6px;background:#fff}
+.qr-note{font-size:.82rem;color:var(--muted);max-width:300px;margin:0 auto 8px}
+.spec-filter{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.free-tag{font-size:.72rem;font-weight:700;color:var(--ok);background:var(--ok-soft);border-radius:99px;padding:2px 8px}
+.free-tag.none{color:var(--muted);background:#eef1f5}
+.load-row{display:grid;grid-template-columns:minmax(110px,1.2fr) 2fr auto;gap:10px;align-items:center;padding:8px 0}
+.load-row .bar{height:10px;border-radius:99px;background:#e8edf3;overflow:hidden}.load-row .bar i{display:block;height:100%;border-radius:99px;background:var(--c,#0e7c7b)}
+.load-row b{font-size:.9rem}.load-row small{display:block;color:var(--muted);font-size:.76rem}
+.delta{font-weight:700}.delta.up{color:var(--ok)}.delta.down{color:#b3402a}
+.refcheck{display:flex;gap:8px;flex-wrap:wrap}.refcheck input{flex:1;min-width:140px}
+.rq-progress{height:10px;border-radius:99px;background:#e8edf3;overflow:hidden;margin:8px 0 12px}.rq-progress i{display:block;height:100%;background:var(--primary,#0e7c7b)}

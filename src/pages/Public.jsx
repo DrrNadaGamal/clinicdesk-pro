@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useData, save, log } from '../store.js';
 import { useT } from '../i18n.jsx';
 import { LangSwitch } from '../App.jsx';
-import { Icon, Badge, Avatar } from '../ui.jsx';
+import { Icon, Badge, Avatar, QR } from '../ui.jsx';
 import { today, addDays, freeSlots, isWorkingDay, uid, waLink, timeToMin, minToTime } from '../util.js';
 import { SERVICES } from '../seed.js';
 import { newRef } from './Appointments.jsx';
@@ -13,6 +13,9 @@ export function Book() {
   const [doctorId, setDoctorId] = useState(null); const [service, setService] = useState(null); const [date, setDate] = useState(null); const [time, setTime] = useState(null);
   const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [err, setErr] = useState(''); const [done, setDone] = useState(null);
   const [q, setQ] = useState({ ref: '', phone: '' }); const [found, setFound] = useState(undefined);
+  const [spec, setSpec] = useState('all');
+  const specs = [...new Set(d.doctors.map((x) => x.specialty))];
+  const shown = d.doctors.filter((x) => spec === 'all' || x.specialty === spec);
   const doc = d.doctors.find((x) => x.id === doctorId);
   const days = doc ? Array.from({ length: 21 }, (_, i) => addDays(today(), i)).filter((k) => isWorkingDay(doc, k)).slice(0, 10) : [];
   const slots = doc && date ? freeSlots(doc, date, d.appointments) : [];
@@ -50,6 +53,8 @@ export function Book() {
             <h1>{t('Request sent')}</h1>
             <p>{t('The clinic will confirm your appointment by message.')}</p>
             <div className="ref">{done.ref}</div>
+            <QR text={`CLINICDESK:${done.ref}`} size={150} label={`${t('Booking')} ${done.ref}`} />
+            <p className="qr-note">{t('Show this code at reception. It carries your booking reference; the clinic still confirms the time by message.')}</p>
             <p className="muted">{day(done.date)} · {done.time}<br />{pick(doc, 'name')} · {svc(done.service)}</p>
             {done.turnNo && <p className="summary">{t('Your turn number')}: <b>{done.turnNo}</b> · {t('come around')} {done.time}</p>}
             <div className="row-gap center">
@@ -62,7 +67,11 @@ export function Book() {
             <h1>{t('Book an appointment')}</h1>
             <p className="muted">{t('Choose a doctor and a time. It takes one minute. No account needed.')}</p>
             <section className="card step"><h2><span className="n">1</span> {t('Doctor')}</h2>
-              <div className="doc-grid">{d.doctors.map((x) => <button key={x.id} className={`doc-card ${doctorId === x.id ? 'on' : ''}`} onClick={() => { setDoctorId(x.id); setService(x.services[0]); setDate(null); setTime(null); }} style={{ '--c': x.color }}><Avatar name={x.name} /><b>{pick(x, 'name')}</b><small>{pick(x, 'specialty')}</small></button>)}</div></section>
+              <div className="spec-filter" role="group" aria-label={t('Specialty')}>
+                <button className={`chip ${spec === 'all' ? 'on' : ''}`} onClick={() => setSpec('all')}>{t('All')}</button>
+                {specs.map((s) => <button key={s} className={`chip ${spec === s ? 'on' : ''}`} onClick={() => setSpec(s)}>{pick(d.doctors.find((x) => x.specialty === s), 'specialty')}</button>)}
+              </div>
+              <div className="doc-grid">{shown.map((x) => { const freeToday = freeSlots(x, today(), d.appointments).length > 0 || (x.bookingMode === 'turn' && isWorkingDay(x, today())); return <button key={x.id} className={`doc-card ${doctorId === x.id ? 'on' : ''}`} onClick={() => { setDoctorId(x.id); setService(x.services[0]); setDate(null); setTime(null); }} style={{ '--c': x.color }}><Avatar name={x.name} /><b>{pick(x, 'name')}</b><small>{pick(x, 'specialty')}</small><span className={`free-tag ${freeToday ? '' : 'none'}`}>{freeToday ? t('Free times today') : t('Not available today')}</span></button>; })}</div></section>
             {doc && <section className="card step"><h2><span className="n">2</span> {t('Service and day')}</h2>
               <div className="chips">{doc.services.map((s) => <button key={s} className={`chip ${service === s ? 'on' : ''}`} onClick={() => setService(s)}>{svc(s)}</button>)}</div>
               <div className="days">{days.map((k) => <button key={k} className={`day ${date === k ? 'on' : ''}`} onClick={() => { setDate(k); setTime(null); }}><small>{new Date(k + 'T12:00').toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { weekday: 'short' })}</small><b>{new Date(k + 'T12:00').getDate().toLocaleString(lang === 'ar' ? 'ar-EG' : 'en')}</b><small>{new Date(k + 'T12:00').toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-GB', { month: 'short' })}</small></button>)}</div></section>}
@@ -91,7 +100,7 @@ export function Book() {
             <label className="field"><span>{t('Phone used to book')}</span><input value={q.phone} onChange={(e) => setQ({ ...q, phone: e.target.value })} dir="ltr" inputMode="tel" /></label></div>
           <button className="btn" onClick={lookup}>{t('Check')}</button>
           {found === null && <p className="err">{t('No booking found with these details.')}</p>}
-          {live && <div className="lookup"><Badge status={live.status} /><b>{day(live.date)} · {live.time}</b><span className="muted">{pick(d.doctors.find((x) => x.id === live.doctorId), 'name')}</span><p>{t(STATUS_NOTE[live.status])}</p></div>}
+          {live && <div className="lookup"><Badge status={live.status} /><b>{day(live.date)} · {live.time}</b><span className="muted">{pick(d.doctors.find((x) => x.id === live.doctorId), 'name')}</span><p>{t(STATUS_NOTE[live.status])}</p>{(live.status === 'scheduled' || live.status === 'pending') && <QR text={`CLINICDESK:${live.ref}`} size={120} label={live.ref} />}</div>}
         </section>
         <p className="tiny muted center">{t('Demo: bookings are stored in this browser and appear in the clinic app opened in the same browser.')} <Link to="/">{t('Open the clinic app')}</Link> · <Link to="/wa">{t('Try the WhatsApp booking chat')}</Link></p>
       </main>

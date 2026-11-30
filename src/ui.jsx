@@ -1,5 +1,13 @@
 import { useEffect } from 'react';
 import { useT } from './i18n.jsx';
+import qrcode from 'qrcode-generator';
+
+// Real QR code (qrcode-generator, MIT), drawn as SVG. It encodes plain text; nothing leaves the device.
+export function QR({ text, size = 150, label }) {
+  const q = qrcode(0, 'M'); q.addData(text); q.make(); const n = q.getModuleCount(); let p = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) p += `M${c + 4} ${r + 4}h1v1h-1z`;
+  return <svg className="qr" role="img" aria-label={label || text} width={size} height={size} viewBox={`0 0 ${n + 8} ${n + 8}`} shapeRendering="crispEdges"><rect width={n + 8} height={n + 8} fill="#fff" /><path d={p} fill="#0b1f3a" /></svg>;
+}
 
 export function Icon({ name, size = 18 }) {
   const P = {

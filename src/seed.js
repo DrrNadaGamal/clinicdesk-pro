@@ -155,6 +155,11 @@ export async function seed({ save, putBlob, bulk }) {
     const k = per[a.doctorId] = (per[a.doctorId] || 0) + 1; // k-th appointment of this doctor today
     a.status = k === 1 ? 'completed' : k === 2 ? 'in_progress' : k <= 4 ? 'checked_in' : 'scheduled';
     if (k <= 4) a.queueNo = k;
+    // demo waiting times so the dashboard's average has data: minutes between check-in and being called in
+    const M = 60000, W = [9, 14, 6, 11][(k + a.doctorId.length) % 4];
+    if (k === 1) { a.checkedAt = Date.now() - 70 * M; a.startedAt = a.checkedAt + W * M; }
+    if (k === 2) { a.checkedAt = Date.now() - 30 * M; a.startedAt = a.checkedAt + (W + 3) * M; }
+    if (k === 3 || k === 4) a.checkedAt = Date.now() - (k === 3 ? 18 : 6) * M;
   });
   // pending online requests (new patients, no file yet)
   [['Ibrahim Wael', '+20 11 0000 2201', 1, 'd1', 'consult'], ['Sara Kamel', '+20 11 0000 2202', 1, 'd3', 'skin'], ['Mostafa Gad', '+20 11 0000 2203', 2, 'd2', 'clean']].forEach(([name, phone, plus, did, svc], i) => {

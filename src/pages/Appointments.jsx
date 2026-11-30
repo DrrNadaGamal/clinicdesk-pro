@@ -14,6 +14,8 @@ export async function setStatus(d, a, status) {
     const mx = Math.max(0, ...d.appointments.filter((x) => x.doctorId === a.doctorId && x.date === a.date && x.queueNo).map((x) => x.queueNo));
     extra = { queueNo: mx + 1 };
   }
+  if (status === 'checked_in' && !a.checkedAt) extra.checkedAt = Date.now();
+  if (status === 'in_progress' && !a.startedAt) extra.startedAt = Date.now();
   await save('appointments', { ...a, status, ...extra });
   log(`appointment ${status.replace('_', ' ')}`, 'appointment', contactOf(d, a).name);
 }

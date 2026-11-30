@@ -95,3 +95,11 @@ ClinicDesk Pro covers the headline features of ClinicFlow Hub (patient self-book
 ## License
 
 MIT
+
+## What v2.6 adds (gaps found against a commercial clinic-suite ad)
+
+- **QR on booking confirmation.** A real QR code (qrcode-generator) carrying the booking reference, shown after booking and in "Check my booking". The dashboard has a "Check in by booking reference" box: type the reference or scan it with a scanner that types into the field. It only checks in a confirmed booking for today.
+- **Booking page:** specialty filter chips and a "free times today / not available today" tag per doctor. No ratings: the app has no real patient reviews, so none are shown.
+- **Dashboard:** average wait today (from check-in to being called in, measured from real timestamps now stored on each appointment), longest current wait, change vs yesterday, and a per-doctor "load today" bar (booked vs capacity).
+- **Reminder queue** on the Messages page: progress for the chosen day and a "Remind next" button that opens the next unsent WhatsApp reminder. Still one tap per patient; no automatic sending.
+- Demo seed data now carries synthetic check-in times so the average wait has numbers on a fresh load.

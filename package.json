@@ -1,11 +1,25 @@
 {
   "name": "clinicdesk-pro",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "private": true,
   "type": "module",
   "description": "ClinicDesk Pro - offline-first bilingual clinic management PWA (appointments, patient files with X-rays, dental chart, accounts, roles).",
-  "scripts": { "dev": "vite", "build": "vite build", "preview": "vite preview", "test": "node --test test/*.test.js" },
-  "dependencies": { "react": "^18.3.1", "react-dom": "^18.3.1", "react-router-dom": "^6.30.0" },
-  "devDependencies": { "@vitejs/plugin-react": "^4.3.4", "vite": "^5.4.11", "puppeteer-core": "^23.0.0" },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "qrcode-generator": "^2.0.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "puppeteer-core": "^23.0.0",
+    "vite": "^5.4.11"
+  },
   "license": "MIT"
 }
