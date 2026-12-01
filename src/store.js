@@ -2,6 +2,7 @@
 // A tiny in-memory mirror feeds React; BroadcastChannel keeps other open tabs (e.g. the waiting-room screen) in sync.
 import { useSyncExternalStore } from 'react';
 import { uid } from './util.js';
+import { stamp, readCloud, writeCloud, deviceId, pendingChanges, mergeIncoming, api } from './sync.js';
 
 const DB_NAME = 'clinicdesk-pro';
 export const STORES = ['patients', 'doctors', 'appointments', 'visits', 'invoices', 'expenses', 'attachments', 'dental', 'procedures', 'vascular', 'vaccinations', 'growth', 'activity', 'outbox', 'waLeads', 'labOrders', 'stock', 'stockMoves', 'settings'];
@@ -33,7 +34,8 @@ export async function reloadAll() {
   const next = {};
   for (const s of STORES) next[s] = await readAll(s);
   const settings = next.settings.find((x) => x.id === 'main') || null;
-  state = { ...state, ...next, settings, ready: true };
+  // A browser that has joined a clinic waits for the server's settings before it shows any page.
+  state = { ...state, ...next, settings, ready: !!settings };
   emit();
 }
 
@@ -62,13 +64,15 @@ export function restoreSession() {
 export async function save(store, rec, opts = {}) {
   const need = STORE_PERM[store];
   if (!opts.pub && need && !can(need)) throw new Error('forbidden:' + need);
-  const r = { ...rec, id: rec.id || uid(store[0]) };
+  const r = { ...rec, id: rec.id || uid(store[0]), updatedAt: stamp(rec.updatedAt) };
   await tx(store, 'readwrite', (o) => o.put(r));
-  const list = state[store] || [];
+  // state.settings is the single settings record, so the same key can hold an object rather than a list.
+  const list = Array.isArray(state[store]) ? state[store] : [];
   const i = list.findIndex((x) => x.id === r.id);
   state = { ...state, [store]: i < 0 ? [...list, r] : list.map((x) => (x.id === r.id ? r : x)) };
   if (store === 'settings') state.settings = r;
   emit(); bc && bc.postMessage('changed');
+  markDirty(store, r.id); scheduleSync();
   return r;
 }
 export async function bulk(store, recs) {
@@ -97,7 +101,8 @@ export async function wipeAll() {
 export async function boot(seedFn) {
   db = await openDB();
   await reloadAll();
-  if (!state.settings) { await seedFn({ save, putBlob, bulk }); await reloadAll(); }
+  // A browser that has joined a clinic takes its data from the server instead of seeding demo records.
+  if (!state.settings && !localStorage.getItem('cdp-joined')) { await seedFn({ save, putBlob, bulk }); await reloadAll(); }
   // v2.7: lab + pharmacy-lite demo data, added once, also for browsers that already hold v2.6 data
   if (!(state.settings || {}).labSeeded && !state.labOrders.length && !state.stock.length) {
     const { buildLabPharmSeed } = await import('./labdata.js'); const s = buildLabPharmSeed(state.patients, state.doctors);
@@ -112,4 +117,100 @@ export async function boot(seedFn) {
   }
   restoreSession();
   if (bc) { let t; bc.onmessage = () => { clearTimeout(t); t = setTimeout(async () => { const sess = state.session; await reloadAll(); if (sess) { const u = state.settings.users.find((x) => x.id === sess.id); state = { ...state, session: u || null }; emit(); } }, 60); }; }
+}
+
+// ---- cloud sync ----
+// Nothing here runs unless a clinic connects a server. Until then the app is exactly what it was: local and offline.
+const DIRTY_KEY = 'cdp-dirty';
+const readDirty = () => { try { return new Set(JSON.parse(localStorage.getItem(DIRTY_KEY) || '[]')); } catch { return new Set(); } };
+let dirty = readDirty();
+const saveDirty = () => { try { localStorage.setItem(DIRTY_KEY, JSON.stringify([...dirty])); } catch {} };
+const markDirty = (store, id) => { dirty.add(store + '|' + id); saveDirty(); };
+// First connect: everything already in this browser goes up, so a second device starts with the same clinic.
+const markAllDirty = () => {
+  // One localStorage write for the whole batch: saving after each record turns a 7k-record demo into a minute of work.
+  for (const s of STORES) {
+    if (s === 'settings') { if (state.settings) dirty.add('settings|' + (state.settings.id || 'main')); continue; }
+    for (const r of state[s] || []) dirty.add(s + '|' + r.id);
+  }
+  saveDirty();
+};
+export const pendingCount = () => dirty.size;
+
+let syncTimer = null;
+const scheduleSync = () => { if (!readCloud()?.token) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => { syncNow().catch(() => {}); }, 1200); };
+
+export async function syncNow() {
+  const cfg0 = readCloud();
+  if (!cfg0 || !cfg0.token) return { skipped: true, reason: 'not_connected' };
+  const device = deviceId();
+  let cfg = cfg0, pushed = 0, pulled = 0, rounds = 0, appliedAny = false; const rejectedAll = [];
+  // The server takes a limited batch per call, so keep going until this device has nothing left to send or receive.
+  for (; rounds < 40; rounds++) {
+    const changes = pendingChanges(state, dirty).slice(0, 400);
+    const res = await api(cfg.url, '/api/sync?since=' + (cfg.lastRev || 0), { method: 'POST', token: cfg.token, body: { device, changes } });
+    const rejected = new Set((res.rejected || []).map((r) => r.store + '|' + r.id));
+    for (const ch of changes) { const k = ch.store + '|' + ch.id; if (!rejected.has(k)) dirty.delete(k); }
+    saveDirty();
+    rejectedAll.push(...rejected);
+    pushed += changes.length - rejected.size;
+    const pulledList = res.changes || [];
+    pulled += pulledList.length;
+    if (pulledList.length) {
+      const { state: next, applied } = mergeIncoming(state, pulledList);
+      for (const { store, id } of applied) {
+        if (store === 'settings') { if (next.settings) await bulk('settings', [next.settings]); continue; }
+        const rec = (next[store] || []).find((r) => r.id === id);
+        if (rec) await bulk(store, [rec]);
+      }
+      if (applied.length) appliedAny = true;
+    }
+    cfg = { ...cfg, lastRev: res.rev, lastSync: Date.now() };
+    writeCloud(cfg);
+    const progress = changes.length - rejected.size > 0 || pulledList.length > 0;
+    if (!progress) break;
+    if (pendingCount() === 0 && !res.more && !pulledList.length) break;
+  }
+  if (appliedAny) await reloadAll();
+  return { ok: true, pushed, pulled, rev: cfg.lastRev, rejected: rejectedAll, rounds: rounds + 1 };
+}
+
+export async function connectCloud(url, email, password) {
+  const out = await api(url, '/api/login', { method: 'POST', body: { email, password } });
+  writeCloud({ url: String(url).replace(/\/+$/, ''), token: out.token, clinic: out.clinic, user: out.user, lastRev: 0, lastSync: null });
+  markAllDirty();
+  await reloadAll();
+  return out;
+}
+
+export async function createCloudClinic(url, clinicName, name, email, password) {
+  const out = await api(url, '/api/signup', { method: 'POST', body: { clinicName, name, email, password } });
+  writeCloud({ url: String(url).replace(/\/+$/, ''), token: out.token, clinic: out.clinic, user: out.user, lastRev: 0, lastSync: null });
+  markAllDirty();
+  await reloadAll();
+  return out;
+}
+
+export function disconnectCloud() { writeCloud(null); }
+
+export const hasLocalData = () => STORES.some((s) => (s === 'settings' ? !!state.settings : (state[s] || []).length > 0));
+export const localRecordCount = () => STORES.reduce((n, s) => n + (s === 'settings' ? (state.settings ? 1 : 0) : (state[s] || []).length), 0);
+
+export async function serverRecordCount() {
+  const cfg = readCloud(); if (!cfg || !cfg.token) return 0;
+  const r = await api(cfg.url, '/api/sync?since=0', { token: cfg.token });
+  return Number(r.total) || (r.changes || []).length;
+}
+
+export function pushAll() { markAllDirty(); }
+
+// Join an existing clinic: drop this browser's own copy so the server's records replace it.
+export async function takeServerCopy() {
+  for (const s of STORES) await tx(s, 'readwrite', (o) => o.clear());
+  localStorage.setItem('cdp-joined', '1');
+  const cfg = readCloud(); if (cfg) writeCloud({ ...cfg, lastRev: 0 });
+  const next = { ready: false, session: null, settings: null };
+  for (const s of STORES) if (s !== 'settings') next[s] = [];
+  state = next;
+  emit();
 }

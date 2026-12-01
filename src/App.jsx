@@ -17,6 +17,7 @@ import Accounts from './pages/Accounts.jsx';
 import { Team, Trash, ActivityLog, Settings } from './pages/Admin.jsx';
 import { Book, Queue } from './pages/Public.jsx';
 import WhatsAppBooking from './pages/WhatsAppBooking.jsx';
+import Cloud from './pages/Cloud.jsx';
 
 function useOnline() {
   const [on, setOn] = useState(navigator.onLine);
@@ -40,7 +41,8 @@ function Login() {
         <h1>{t('Who is signing in?')}</h1>
         <p className="muted">{t('Demo: pick a team member. Each role sees different parts of the clinic. No password in the demo.')}</p>
         <div className="role-grid">
-          {d.settings.users.map((u) => (
+          {!(d.settings && d.settings.users) && <p className="muted">{t('Loading the clinic from the server...')}</p>}
+          {(d.settings?.users || []).map((u) => (
             <button key={u.id} className="role-card" onClick={() => signIn(u.id)}>
               <Avatar name={u.name} /><div><b>{pick(u, 'name')}</b><span className="tag">{t(roleLabel[u.role])}</span><small>{t(blurb[u.role])}</small></div>
             </button>
@@ -79,6 +81,7 @@ export default function App() {
     can('team.manage') && ['/team', 'Team & permissions', 'shield'],
     can('trash.manage') && ['/trash', 'Recycle bin', 'trash'],
     can('log.view') && ['/log', 'Activity log', 'log'],
+    can('settings.edit') && ['/cloud', 'Cloud', 'wifi'],
     can('settings.edit') && ['/settings', 'Settings', 'gear'],
   ].filter(Boolean);
   const guard = (perm, el) => (can(perm) ? el : <Navigate to="/" replace />);
@@ -92,7 +95,7 @@ export default function App() {
           <a href="#/queue" target="_blank" rel="noreferrer"><Icon name="tv" /><span className="label">{t('Waiting-room screen')}</span></a>
           <a href="#/book" target="_blank" rel="noreferrer"><Icon name="link" /><span className="label">{t('Patient booking page')}</span></a>
         </nav>
-        <div className="foot">ClinicDesk Pro v3.2 · {t('portfolio demo')}<br />{t('All records are synthetic.')}</div>
+        <div className="foot">ClinicDesk Pro v3.3 · {t('portfolio demo')}<br />{t('All records are synthetic.')}</div>
       </aside>
       <main className="main">
         <div className="appbar no-print">
@@ -118,6 +121,7 @@ export default function App() {
           <Route path="/team" element={guard('team.manage', <Team />)} />
           <Route path="/trash" element={guard('trash.manage', <Trash />)} />
           <Route path="/log" element={guard('log.view', <ActivityLog />)} />
+          <Route path="/cloud" element={guard('settings.edit', <Cloud />)} />
           <Route path="/settings" element={guard('settings.edit', <Settings />)} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
