@@ -261,3 +261,5 @@ html[dir=rtl] .wa-bub.bot{border-bottom-left-radius:12px;border-bottom-right-rad
 
 /* RTL: notes and footers align to the start edge, never justified */
 .pub-main p.tiny, .pub-main p.muted, .public .card p { text-align: start; hyphens: none; }
+
+.dictate-row{flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 2px}.dictate{display:flex;align-items:center;gap:8px;flex-wrap:wrap}

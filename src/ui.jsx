@@ -16,6 +16,7 @@ export function Icon({ name, size = 18 }) {
     cal: 'M4 7h16v13H4zM4 11h16M8 3v4M16 3v4',
     wallet: 'M3 7h18v13H3zM3 7l3-4h12l3 4M16 14h2',
     bell: 'M6 16V11a6 6 0 0112 0v5l2 2H4zM10 20a2 2 0 004 0',
+    mic: 'M12 3a3 3 0 013 3v6a3 3 0 01-6 0V6a3 3 0 013-3zM5 11a7 7 0 0014 0M12 18v3M8 21h8',
     shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
     trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
     log: 'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5',

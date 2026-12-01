@@ -16,6 +16,8 @@ import { ageInMonths } from '../growth.js';
 import { searchIcd, icdLabel } from '../icd10.js';
 import { checkRx, worstSeverity, SOURCES } from '../interactions.js';
 import { issueCode, revokeCode, codeState, PORTAL_DAYS } from '../portal.js';
+import Dictate from '../Dictate.jsx';
+import { appendText } from '../dictation.js';
 
 const MEASURES = ['Blood pressure (systolic)', 'Blood pressure (diastolic)', 'Fasting blood sugar', 'Random blood sugar', 'Visual acuity (right)', 'Visual acuity (left)', 'Heart rate', 'Temperature', 'Oxygen saturation', 'ABI (right)', 'ABI (left)', 'Creatinine', 'eGFR'];
 
@@ -119,6 +121,12 @@ function VisitForm({ patient, visit, onClose }) {
       ))}
       <button className="btn sm" onClick={() => setV({ ...v, measurements: [...v.measurements, { name: '', value: '', unit: '' }] })}><Icon name="plus" size={14} /> {t('Add measurement')}</button>
       <h4>{t('Prescription')}</h4>
+      <div className="row-gap dictate-row">
+        <Dictate onText={(txt) => setV({ ...v, diagnosis: appendText(v.diagnosis, txt) })} label={t('Dictate diagnosis')} />
+        <Dictate onText={(txt) => setV({ ...v, rx: [...v.rx, { name: txt, dose: '', freq: '', days: '' }] })} label={t('Dictate a medicine')} />
+        <Dictate onText={(txt) => setV({ ...v, advice: appendText(v.advice, txt) })} label={t('Dictate advice')} />
+      </div>
+      <p className="tiny muted">{t('Dictation types a draft you can edit. In Chrome the speech goes to Google’s speech service, so it needs internet and is not private to the device. It is not a medical device.')}</p>
       {patient.allergies && <p className="warnbox">{t('Allergy')}: {patient.allergies}</p>}
       {alerts.length > 0 && (
         <div className="alerts">
