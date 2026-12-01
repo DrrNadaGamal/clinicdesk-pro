@@ -3,6 +3,7 @@ import { useData, save, softDelete, can, log } from '../store.js';
 import { useT } from '../i18n.jsx';
 import { Modal, Icon, Badge, Field, Empty, Bars } from '../ui.jsx';
 import InvoiceModal from './InvoiceModal.jsx';
+import Treasury from './Treasury.jsx';
 import { monthlyFinance } from './Dashboard.jsx';
 import { invoiceTotals, today, uid, downloadCSV, monthKey, inBranch } from '../util.js';
 
@@ -30,7 +31,7 @@ function ExpenseForm({ onClose }) {
 export default function Accounts() {
   const d = useData(); const { t, date, money } = useT(); const T = today();
   const bill = can('billing.view'), rep = can('reports.view'), edit = can('billing.edit');
-  const tabs = [bill && ['invoices', 'Invoices'], bill && ['installments', 'Installments'], rep && ['expenses', 'Expenses'], rep && ['profit', 'Profit report']].filter(Boolean);
+  const tabs = [bill && ['invoices', 'Invoices'], bill && ['installments', 'Installments'], rep && ['expenses', 'Expenses'], rep && ['profit', 'Profit report'], bill && ['treasury', 'Treasury']].filter(Boolean);
   const [tab, setTab] = useState(tabs[0][0]); const [inv, setInv] = useState(null); const [exp, setExp] = useState(false); const [flt, setFlt] = useState('all'); const [months, setMonths] = useState(6);
   const allInvs = d.invoices.filter((i) => !i.deleted);
   const invs = allInvs.filter((i) => inBranch(i, d.branch)); const pname = (id) => d.patients.find((p) => p.id === id)?.name || '-';
@@ -75,6 +76,7 @@ export default function Accounts() {
           )}
         </section>
       )}
+      {tab === 'treasury' && bill && <Treasury />}
       {tab === 'expenses' && (
         <section className="card">
           <div className="card-h"><h2>{t('Expenses')}</h2><button className="btn sm" onClick={() => downloadCSV('expenses.csv', [['Date', 'Category', 'Description', 'Amount'], ...exps.map((e) => [e.date, e.category, e.desc, e.amount])])}>CSV</button></div>

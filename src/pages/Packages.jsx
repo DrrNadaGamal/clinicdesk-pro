@@ -5,7 +5,7 @@ import { Modal, Icon, Field, Empty } from '../ui.jsx';
 import { today, uid } from '../util.js';
 import { SESSION_TEMPLATES, remaining, packageState, useSession, perSession, valueLeft, packageTotals } from '../packages.js';
 
-const addMonths = (d, n) => { const x = new Date(d + 'T00:00:00'); x.setMonth(x.getMonth() + n); return x.toISOString().slice(0, 10); };
+const addMonths = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setMonth(x.getMonth() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
 
 function PackageForm({ patient, onClose }) {
   const { t } = useT();

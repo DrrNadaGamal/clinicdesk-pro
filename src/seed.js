@@ -227,6 +227,11 @@ export async function seed({ save, putBlob, bulk }) {
   }
   await bulk('expenses', expenses);
 
+  // treasury: one demo opening balance at the first day money moved, so the drawer carries forward
+  // instead of starting from zero (and rent/salary day does not read as a negative drawer).
+  const firstMoney = [...expenses.map((e) => e.date), ...invoices.flatMap((i) => (i.payments || []).map((p) => p.date))].sort()[0];
+  await bulk('treasury', [{ id: 'tr-seed', date: firstMoney, opening: 15000 }]);
+
   // dental charts + synthetic X-rays for a few patients
   const charts = {
     p3: { '16': 'cavity', '26': 'filled', '36': 'rootcanal', '46': 'crown', '18': 'missing', '28': 'missing', '11': 'filled' },
