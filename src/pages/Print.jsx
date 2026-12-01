@@ -2,6 +2,7 @@ import { useT } from '../i18n.jsx';
 import { Icon, Modal } from '../ui.jsx';
 import { ageOf, invoiceTotals } from '../util.js';
 import { examSummary } from '../exam.js';
+import { icdByCode, icdLabel } from '../icd10.js';
 
 function Letterhead({ clinic, doctor }) {
   const { t, lang, pick } = useT();
@@ -22,7 +23,7 @@ function Footer({ clinic }) {
 }
 
 export function PrescriptionModal({ visit, patient, doctor, clinic, onClose }) {
-  const { t, date } = useT();
+  const { t, date, lang } = useT();
   return (
     <Modal title={t('Prescription')} onClose={onClose} wide foot={<><button className="btn" onClick={onClose}>{t('Close')}</button><button className="btn primary" onClick={() => window.print()}><Icon name="print" size={16} /> {t('Print / save as PDF')}</button></>}>
       <div className="print-area sheet">
@@ -35,6 +36,7 @@ export function PrescriptionModal({ visit, patient, doctor, clinic, onClose }) {
         </div>
         {patient.allergies && <div className="rx-allergy">{t('Allergy')}: {patient.allergies}</div>}
         {visit.diagnosis && <p className="rx-dx"><span>{t('Diagnosis')}</span> {visit.diagnosis}</p>}
+        {(visit.icd || []).length > 0 && <p className="rx-dx"><span>{t('ICD-10')}</span> {(visit.icd || []).map((c) => icdLabel(icdByCode(c) || { code: c, en: c }, lang)).join(' · ')}</p>}
         {(() => {
           const s = examSummary(visit.exam);
           if (!s) return null;

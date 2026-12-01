@@ -13,13 +13,15 @@ import { PrescriptionModal } from './Print.jsx';
 import { ageOf, invoiceTotals, measurementSeries, today, uid, waLink } from '../util.js';
 import { TEMPLATES, templateById, templateForSpecialty, emptyExam, vitalsFor, cleanExam, examToMeasurements, examSummary } from '../exam.js';
 import { ageInMonths } from '../growth.js';
+import { searchIcd, icdLabel } from '../icd10.js';
+import { checkRx, worstSeverity, SOURCES } from '../interactions.js';
 
 const MEASURES = ['Blood pressure (systolic)', 'Blood pressure (diastolic)', 'Fasting blood sugar', 'Random blood sugar', 'Visual acuity (right)', 'Visual acuity (left)', 'Heart rate', 'Temperature', 'Oxygen saturation', 'ABI (right)', 'ABI (left)', 'Creatinine', 'eGFR'];
 
 const DRUGS = ['Amoxicillin 250mg', 'Amoxicillin/Clavulanate 625mg', 'Paracetamol 500mg', 'Paracetamol syrup', 'Ibuprofen 400mg', 'Cetirizine 10mg', 'Omeprazole 20mg', 'Chlorhexidine mouthwash', 'Hydrocortisone 1% cream', 'Azithromycin 500mg', 'Vitamin D3 drops'];
 
 function VisitForm({ patient, visit, onClose }) {
-  const d = useData(); const { t, pick } = useT();
+  const d = useData(); const { t, pick, lang } = useT();
   const lastSeen = d.visits.filter((x) => x.patientId === patient.id && !x.deleted).sort((a, b) => b.date.localeCompare(a.date))[0];
   const myDoc = d.doctors.find((x) => x.id === d.session.doctorId)?.id || lastSeen?.doctorId || d.doctors[0].id;
   const specialtyOf = (id) => d.doctors.find((x) => x.id === id)?.specialty;
@@ -27,20 +29,28 @@ function VisitForm({ patient, visit, onClose }) {
     ? { measurements: [], ...visit, exam: visit.exam || emptyExam(templateForSpecialty(specialtyOf(visit.doctorId))) }
     : { patientId: patient.id, doctorId: myDoc, date: today(), complaint: '', diagnosis: '', notes: '', advice: '', weight: '', height: '', rx: [], measurements: [], exam: emptyExam(templateForSpecialty(specialtyOf(myDoc))) });
   const [err, setErr] = useState('');
+  const [icdQ, setIcdQ] = useState(''); const [override, setOverride] = useState(!!(visit && visit.override));
   const exam = v.exam || emptyExam();
   const setExam = (patch) => setV({ ...v, exam: { ...exam, ...patch } });
   const setVital = (key, val) => setExam({ vitals: { ...exam.vitals, [key]: val } });
   const toggleFinding = (field, state) => setExam({ f: { ...exam.f, [field]: exam.f?.[field] === state ? undefined : state } });
-  const CLASS = { penicillin: /amoxi|ampicillin|penicillin|clavulan|augmentin/i, sulfa: /sulfa|trimethoprim|co-trimoxazole/i, aspirin: /aspirin|ibuprofen|diclofenac|naproxen/i };
-  const clash = (v.rx || []).find((r) => Object.entries(CLASS).some(([k, re]) => (patient.allergies || '').toLowerCase().includes(k) && re.test(r.name)));
+  // What the patient is already taking: the medicines on their recent visits.
+  const activeMeds = d.visits.filter((x) => x.patientId === patient.id && !x.deleted && x.id !== v.id)
+    .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5).flatMap((x) => (x.rx || []).map((r) => r.name)).filter(Boolean);
+  const alerts = checkRx((v.rx || []).map((r) => r.name), { activeNames: activeMeds, allergies: patient.allergies });
+  const worst = worstSeverity(alerts);
+  const codes = v.icd || [];
+  const suggestions = icdQ.trim().length > 1 ? searchIcd(icdQ, { lang }) : [];
   const setRx = (i, k, val) => setV({ ...v, rx: v.rx.map((r, j) => (j === i ? { ...r, [k]: val } : r)) });
   const setM = (i, k, val) => setV({ ...v, measurements: v.measurements.map((m, j) => (j === i ? { ...m, [k]: val } : m)) });
   const submit = async () => {
     if (!v.complaint.trim() && !v.diagnosis.trim()) return setErr(t('Enter a complaint or a diagnosis.'));
+    if (worst === 'major' && !override) return setErr(t('A major interaction was found. Read it, then tick the override to record why you are prescribing anyway.'));
     const examOut = cleanExam(v.exam);
     const typed = v.measurements.filter((m) => m.name.trim() && m.value !== '' && isFinite(Number(m.value))).map((m) => ({ ...m, value: Number(m.value) }));
     const fromExam = examToMeasurements(examOut || {});
-    const rec = await save('visits', { ...v, id: v.id || uid('v'), exam: examOut || undefined, rx: v.rx.filter((r) => r.name.trim()), measurements: [...typed.filter((m) => !fromExam.some((x) => x.name === m.name)), ...fromExam] });
+    const rec = await save('visits', { ...v, id: v.id || uid('v'), exam: examOut || undefined, rx: v.rx.filter((r) => r.name.trim()), icd: codes, override: worst === 'major' ? { at: Date.now(), by: d.session?.name, alerts: alerts.map((a) => a.title) } : (v.override || undefined), measurements: [...typed.filter((m) => !fromExam.some((x) => x.name === m.name)), ...fromExam] });
+    if (worst === 'major') log('interaction override', 'visit', `${patient.name}: ${alerts.filter((a) => a.severity === 'major').map((a) => a.title).join(', ')}`);
     log(visit ? 'visit updated' : 'visit added', 'visit', `${patient.name}: ${rec.diagnosis || rec.complaint}`); onClose();
   };
   return (
@@ -50,6 +60,21 @@ function VisitForm({ patient, visit, onClose }) {
         <Field label={t('Doctor')}><select value={v.doctorId} onChange={(e) => setV({ ...v, doctorId: e.target.value })}>{d.doctors.map((x) => <option key={x.id} value={x.id}>{pick(x, 'name')}</option>)}</select></Field>
         <Field label={t('Complaint')} span><input value={v.complaint} onChange={(e) => setV({ ...v, complaint: e.target.value })} /></Field>
         <Field label={t('Diagnosis')} span><input value={v.diagnosis} onChange={(e) => setV({ ...v, diagnosis: e.target.value })} /></Field>
+        <Field label={t('ICD-10 codes')} span>
+          <div className="icd-wrap">
+            {codes.length > 0 && <div className="chips" style={{ marginBottom: 8 }}>{codes.map((c) => (
+              <span className="chip on" key={c}>{icdLabel(searchIcd(c, { limit: 1 })[0] || { code: c, en: c, ar: c }, lang)}
+                <button className="x" type="button" onClick={() => setV({ ...v, icd: codes.filter((x) => x !== c) })}><Icon name="x" size={12} /></button></span>))}</div>}
+            <input value={icdQ} onChange={(e) => setIcdQ(e.target.value)} placeholder={t('Search a code or a diagnosis, e.g. J06.9 or diabetes')} />
+            {suggestions.length > 0 && (
+              <ul className="pick-list icd-list">{suggestions.map((item) => (
+                <li key={item.code} onClick={() => { if (!codes.includes(item.code)) setV({ ...v, icd: [...codes, item.code] }); setIcdQ(''); }}>
+                  <b className="mono">{item.code}</b> {lang === 'ar' && item.ar ? item.ar : item.en}
+                </li>))}</ul>
+            )}
+            <p className="tiny muted">{t('A starter set of common codes, not the full WHO ICD-10 list.')}</p>
+          </div>
+        </Field>
         <Field label={t('Weight (kg)')}><input type="number" step="0.1" value={v.weight ?? ''} onChange={(e) => setV({ ...v, weight: e.target.value })} /></Field>
         <Field label={t('Height (cm)')}><input type="number" value={v.height ?? ''} onChange={(e) => setV({ ...v, height: e.target.value })} /></Field>
         <Field label={t('Head circumference (cm)')}><input type="number" step="0.1" value={v.head ?? ''} onChange={(e) => setV({ ...v, head: e.target.value })} /></Field>
@@ -94,7 +119,20 @@ function VisitForm({ patient, visit, onClose }) {
       <button className="btn sm" onClick={() => setV({ ...v, measurements: [...v.measurements, { name: '', value: '', unit: '' }] })}><Icon name="plus" size={14} /> {t('Add measurement')}</button>
       <h4>{t('Prescription')}</h4>
       {patient.allergies && <p className="warnbox">{t('Allergy')}: {patient.allergies}</p>}
-      {clash && <p className="warnbox" style={{ background: 'var(--danger-soft)', color: 'var(--danger)' }}>⚠ {t('Check allergy: {drug} may conflict with {allergy}', { drug: clash.name, allergy: patient.allergies })}</p>}
+      {alerts.length > 0 && (
+        <div className="alerts">
+          {alerts.map((a, i) => (
+            <div className={`alert ${a.severity}`} key={i}>
+              <b>{a.severity === 'major' ? '⛔' : a.severity === 'moderate' ? '⚠' : 'ℹ'} {t(a.severity)} · {a.title}</b>
+              <span>{lang === 'ar' && a.detailAr ? a.detailAr : a.detail}</span>
+              {a.pair && a.pair.length === 2 && <small className="mono">{a.pair.join(' + ')}</small>}
+            </div>))}
+          <p className="tiny muted">{t('Interaction check: a starter list compiled from the BNF, Stockley\'s and FDA labels. A pharmacist must review it for this clinic; it is not a complete clinical database.')}</p>
+          {worst === 'major' && (
+            <label className="override"><input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} /> {t('I have read the major interaction and I am prescribing anyway (this is logged with my name).')}</label>
+          )}
+        </div>
+      )}
       <datalist id="drugs">{DRUGS.map((x) => <option key={x} value={x} />)}</datalist>
       {v.rx.map((r, i) => (
         <div className="rx-row" key={i}>
@@ -164,7 +202,9 @@ export default function PatientFile() {
               <ul className="timeline">{visits.map((v) => (
                 <li key={v.id}><div className="dot" /><div className="tl-body">
                   <div className="tl-h"><b>{date(v.date)}</b><span className="muted">{doc(v.doctorId) && pick(doc(v.doctorId), 'name')}</span></div>
-                  <div><b>{v.diagnosis || '-'}</b> <span className="muted">· {v.complaint}</span></div>
+                  <div><b>{v.diagnosis || '-'}</b> <span className="muted">· {v.complaint}</span>
+                    {(v.icd || []).length > 0 && <small className="sub mono">{v.icd.join(' · ')}</small>}
+                    {v.override && <small className="sub" style={{ color: 'var(--danger, #b42318)' }}>{t('interaction override recorded')}</small>}</div>
                   <ExamChips exam={v.exam} />
                   {v.notes && <p className="small">{v.notes}</p>}
                   {(v.rx || []).length > 0 && <div className="rx-chips">{v.rx.map((r, i) => <span key={i} className="chip2" dir="ltr">{r.name}</span>)}</div>}

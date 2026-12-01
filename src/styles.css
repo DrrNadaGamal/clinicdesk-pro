@@ -70,6 +70,7 @@ h4{margin:16px 0 8px;font-size:.92rem}
 .dot{width:12px;height:12px;border-radius:50%;background:var(--primary);margin-top:5px;flex:0 0 auto;z-index:1}.tl-h{display:flex;gap:10px;justify-content:space-between}.tl-body{flex:1}
 .rx-chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.chip2{background:var(--primary-soft);color:var(--primary-strong);border-radius:6px;padding:2px 8px;font-size:.78rem;font-weight:600}
 .rx-row{display:grid;grid-template-columns:2fr 1fr 1.5fr .7fr auto;gap:8px;margin-bottom:8px}
+.rx-row>*{min-width:0}
 .hist{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}.hist small{color:var(--muted);margin-inline-start:6px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:10px}.seg button{font:inherit;border:0;background:#fff;padding:6px 16px;cursor:pointer;font-weight:600}.seg button.on{background:var(--primary);color:#fff}
 .msg{width:100%;margin-bottom:10px;line-height:1.7}
@@ -235,3 +236,20 @@ html[dir=rtl] .wa-bub.bot{border-bottom-left-radius:12px;border-bottom-right-rad
 .receipt .rc-title span{letter-spacing:.08em;text-transform:uppercase;font-size:.78rem;color:var(--muted)}
 @media(max-width:640px){.charge-sum{gap:10px;justify-content:space-between}}
 .check-row{display:flex;gap:8px;align-items:center;font-weight:600;margin:14px 0 8px;font-size:.9rem}
+
+/* ICD-10 picker and interaction alerts (v3.5) */
+.icd-wrap { position: relative; }
+.icd-list { list-style: none; margin: 6px 0 0; padding: 4px; border: 1px solid var(--line, #dfe3e8); border-radius: 10px; background: var(--card, #fff); max-height: 220px; overflow: auto; }
+.icd-list li { padding: 6px 8px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+.icd-list li:hover { background: var(--soft, #f2f5f7); }
+.alerts { display: grid; gap: 8px; margin: 8px 0; }
+.alert { border-radius: 10px; padding: 8px 10px; display: grid; gap: 3px; font-size: 14px; border: 1px solid var(--line, #dfe3e8); }
+.alert.major { background: var(--danger-soft, #fdeaea); color: var(--danger, #b42318); border-color: currentColor; }
+.alert.moderate { background: #fff7e6; color: #8a5a00; }
+.alert.minor { background: var(--soft, #f2f5f7); }
+.alert b { font-size: 14px; }
+.alert small { opacity: .75; }
+.override { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.4; }
+.override input { margin-top: 3px; }
+
+@media(max-width:560px){.rx-row{grid-template-columns:1fr 1fr}.rx-row .x{justify-self:end}.modal{max-width:100vw}}
