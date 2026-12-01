@@ -22,10 +22,16 @@ function Footer({ clinic }) {
   return <footer className="lf"><span>{lang === 'ar' ? clinic.addressAr : clinic.address}</span><span>{clinic.phone}</span><span className="tiny">{t('Demo document with synthetic data')}</span></footer>;
 }
 
-export function PrescriptionModal({ visit, patient, doctor, clinic, onClose }) {
+const rxKey = (v) => JSON.stringify([(v.rx || []).map((r) => [r.name, r.dose, r.freq, r.days]), v.advice || '', v.diagnosis || '']);
+export function PrescriptionModal({ visit: live, patient, doctor, clinic, onClose, onIssue }) {
   const { t, date, lang } = useT();
+  const kept = live.issued;
+  const visit = kept ? { ...live, ...kept } : live;
+  const changed = !!kept && rxKey(kept) !== rxKey(live);
+  const canIssue = onIssue && (!kept || changed);
   return (
-    <Modal title={t('Prescription')} onClose={onClose} wide foot={<><button className="btn" onClick={onClose}>{t('Close')}</button><button className="btn primary" onClick={() => window.print()}><Icon name="print" size={16} /> {t('Print / save as PDF')}</button></>}>
+    <Modal title={t('Prescription')} onClose={onClose} wide foot={<><button className="btn" onClick={onClose}>{t('Close')}</button>{canIssue && <button className="btn" onClick={async () => { await onIssue(live); onClose(); }}>{kept ? t('Issue a new copy and keep it') : t('Issue and keep a copy with this visit')}</button>}<button className="btn primary" onClick={() => window.print()}><Icon name="print" size={16} /> {t('Print / save as PDF')}</button></>}>
+      {kept && <p className="tiny muted no-print">{t('Copy kept with this visit')}: {date(new Date(kept.at).toISOString().slice(0, 10))} · {kept.by}{changed ? ` · ${t('The visit was edited after this copy. Issue a new copy to update it.')}` : ''}</p>}
       <div className="print-area sheet">
         <Letterhead clinic={clinic} doctor={doctor} />
         <div className="rx-meta">

@@ -25,6 +25,7 @@ export default function Dashboard() {
   const appts = d.appointments.filter((a) => !a.deleted);
   const todays = appts.filter((a) => a.date === T && live(a)).sort((a, b) => a.time.localeCompare(b.time));
   const pending = appts.filter((a) => a.status === 'pending');
+  const dayAll = appts.filter((a) => a.date === T && a.status !== 'pending' && a.status !== 'declined');
   const waiting = todays.filter((a) => a.status === 'checked_in').length;
   const tomorrow = appts.filter((a) => a.date === addDays(T, 1) && (a.status === 'scheduled'));
   const invs = d.invoices.filter((i) => !i.deleted);
@@ -63,6 +64,12 @@ export default function Dashboard() {
     <>
       <div className="topbar"><div><h1>{t('Hello, {name}', { name: greet })}</h1><p className="muted">{t('Here is how the clinic looks today.')}</p></div>
         {can('appointments.manage') && <Link className="btn primary" to="/appointments"><Icon name="plus" size={16} /> {t('New appointment')}</Link>}</div>
+      <div className="stats counters" data-testid="day-counters">
+        <div className="stat"><span className="k">{t('Total today')}</span><b>{dash(dayAll.length)}</b></div>
+        <div className="stat"><span className="k">{t('Completed')}</span><b className="pos">{dash(dayAll.filter((a) => a.status === 'completed').length)}</b></div>
+        <div className="stat"><span className="k">{t('Cancelled')}</span><b className={dayAll.some((a) => a.status === 'cancelled') ? 'neg' : ''}>{dash(dayAll.filter((a) => a.status === 'cancelled').length)}</b></div>
+        <div className="stat"><span className="k">{t('Waiting')}</span><b>{dash(waiting)}</b></div>
+      </div>
       <div className="stats">
         <div className="stat"><span className="k">{t("Today's appointments")}</span><b>{dash(todays.length)}</b><small>{dash(waiting)} {t('waiting now')} · <span className={`delta ${delta >= 0 ? 'up' : 'down'}`}>{delta >= 0 ? '▲' : '▼'} {dash(Math.abs(delta))}</span> {t('vs yesterday')}</small></div>
         <div className="stat"><span className="k">{t('Average wait today')}</span><b>{avgWait === null ? '-' : `${dash(avgWait)} ${t('min')}`}</b><small>{waiting > 0 ? `${t('longest waiting now')}: ${dash(longest)} ${t('min')}` : t('from check-in to being called in')}</small></div>

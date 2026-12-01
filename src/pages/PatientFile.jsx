@@ -219,7 +219,9 @@ export default function PatientFile() {
   const p = d.patients.find((x) => x.id === id);
   const clin = can('clinical.view'); const bill = can('billing.view');
   const [tab, setTab] = useState(clin ? 'overview' : bill ? 'billing' : 'overview');
-  const [visitForm, setVisitForm] = useState(null); const [rx, setRx] = useState(null); const [inv, setInv] = useState(null); const [editing, setEditing] = useState(false);
+  const [visitForm, setVisitForm] = useState(null); const [rx, setRx] = useState(null);
+  const issueRx = async (vv) => { await save('visits', { ...vv, issued: { at: Date.now(), by: d.session?.name, rx: (vv.rx || []).map((r) => ({ ...r })), advice: vv.advice || '', diagnosis: vv.diagnosis || '', icd: vv.icd || [] } }); log('prescription copy kept', 'visit', vv.id); };
+  const [inv, setInv] = useState(null); const [editing, setEditing] = useState(false);
   useEffect(() => { setTab(clin ? 'overview' : bill ? 'billing' : 'overview'); }, [id]); // eslint-disable-line
   if (!p || p.deleted) return <Empty>{t('Patient not found.')} <Link to="/patients">{t('Back to patients')}</Link></Empty>;
   const visits = d.visits.filter((v) => v.patientId === id && !v.deleted).sort((a, b) => b.date.localeCompare(a.date));
@@ -257,6 +259,7 @@ export default function PatientFile() {
                   <ExamChips exam={v.exam} />
                   {v.notes && <p className="small">{v.notes}</p>}
                   {(v.rx || []).length > 0 && <div className="rx-chips">{v.rx.map((r, i) => <span key={i} className="chip2" dir="ltr">{r.name}</span>)}</div>}
+                  {v.issued && <small className="sub">{t('Prescription copy kept')} · {date(new Date(v.issued.at).toISOString().slice(0, 10))}</small>}
                   <div className="row-gap">{(v.rx || []).length > 0 && <button className="btn sm" onClick={() => setRx(v)}><Icon name="print" size={14} /> {t('Prescription')}</button>}
                     {can('clinical.edit') && <button className="btn sm" onClick={() => setVisitForm(v)}>{t('Edit')}</button>}
                     {can('clinical.edit') && <button className="btn sm danger-o" onClick={() => softDelete('visits', v, `${p.name}: ${v.diagnosis}`)}><Icon name="trash" size={13} /></button>}</div>
@@ -301,7 +304,7 @@ export default function PatientFile() {
         </section>
       )}
       {visitForm && <VisitForm patient={p} visit={visitForm.id ? visitForm : null} onClose={() => setVisitForm(null)} />}
-      {rx && <PrescriptionModal visit={rx} patient={p} doctor={doc(rx.doctorId)} clinic={d.settings.clinic} onClose={() => setRx(null)} />}
+      {rx && <PrescriptionModal visit={d.visits.find((x) => x.id === rx.id) || rx} patient={p} doctor={doc(rx.doctorId)} clinic={d.settings.clinic} onClose={() => setRx(null)} onIssue={can('clinical.edit') ? (vv) => issueRx(vv) : undefined} />}
       {inv && <InvoiceModal invoiceId={inv === 'new' ? null : inv} patientId={p.id} onClose={() => setInv(null)} />}
       {editing && <PatientForm patient={p} onClose={() => setEditing(false)} />}
     </>

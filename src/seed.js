@@ -157,6 +157,7 @@ export async function seed({ save, putBlob, bulk }) {
     const k = per[a.doctorId] = (per[a.doctorId] || 0) + 1; // k-th appointment of this doctor today
     a.status = k === 1 ? 'completed' : k === 2 ? 'in_progress' : k <= 4 ? 'checked_in' : 'scheduled';
     if (k <= 4) a.queueNo = k;
+    if (k === 6) a.status = 'cancelled'; // a couple of demo cancellations so the day counter is not all zeros
     // demo waiting times so the dashboard's average has data: minutes between check-in and being called in
     const M = 60000, W = [9, 14, 6, 11][(k + a.doctorId.length) % 4];
     if (k === 1) { a.checkedAt = Date.now() - 70 * M; a.startedAt = a.checkedAt + W * M; }
