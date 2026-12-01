@@ -27,6 +27,16 @@ export function openDb(file = ':memory:') {
       PRIMARY KEY (clinic_id, store, rec_id)
     );
     CREATE INDEX IF NOT EXISTS records_rev ON records (clinic_id, rev);
+    CREATE TABLE IF NOT EXISTS wa_config (
+      clinic_id TEXT PRIMARY KEY REFERENCES clinics(id), phone_number_id TEXT NOT NULL, waba_id TEXT,
+      verify_token TEXT, token TEXT NOT NULL, updated_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS wa_messages (
+      id TEXT PRIMARY KEY, clinic_id TEXT NOT NULL REFERENCES clinics(id), to_phone TEXT NOT NULL,
+      template TEXT NOT NULL, lang TEXT, body TEXT, status TEXT NOT NULL, wa_id TEXT, error TEXT,
+      created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS wa_messages_clinic ON wa_messages (clinic_id, created_at);
   `);
   return db;
 }

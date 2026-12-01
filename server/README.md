@@ -47,3 +47,21 @@ A device that already holds its own demo data is asked which copy to keep before
 - No file/attachment sync: attached files stay on the device that added them.
 - No HTTPS, no backups, no monitoring: those belong to wherever this is hosted.
 - Conflict rule is last-write-wins by device clock, not a field-level merge.
+
+## WhatsApp Business (Cloud API)
+
+The clinic's own WhatsApp Business number, with the token kept on this server and never sent to the browser.
+
+| Route | Who | What |
+| --- | --- | --- |
+| `GET /api/wa/config` | signed in | connected state, phone number id, verify token. The token itself is never returned. |
+| `POST /api/wa/config` | settings.edit | save phone number id, business account id, permanent token (a verify token is generated if you do not pass one) |
+| `DELETE /api/wa/config` | settings.edit | disconnect |
+| `POST /api/wa/send` | appointments.manage | `{ to, template, lang, params }`; templates: `appointment_confirmation`, `appointment_reminder`, `invoice_due` |
+| `GET /api/wa/messages` | signed in | last 100 messages with their real status |
+| `GET /api/wa/webhook` | Meta | webhook verification (`hub.verify_token` is matched against the clinic's own token) |
+| `POST /api/wa/webhook` | Meta | delivery statuses (`sent`, `delivered`, `read`, `failed`) and inbound messages |
+
+`CDP_WA_LIVE=1` makes the server actually call the Graph API. Without it every message is stored with status
+`test_mode` and the app says plainly that nothing left the server. That default is deliberate: it is impossible
+to mistake a test for a sent message.

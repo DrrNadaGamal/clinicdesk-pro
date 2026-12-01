@@ -2,6 +2,7 @@
 import { hashPassword, checkPassword, newToken, SESSION_DAYS } from './auth.js';
 import { uid, nextRev } from './db.js';
 import { PERMS, can, canWriteStore } from './perms.js';
+import { TEMPLATES, templateBody, normalizePhone, waConfigured, saveWaConfig, dropWaConfig, addMessage, setStatus, callGraph, clinicByPhoneNumberId } from './wa.js';
 
 const SESSION_MS = SESSION_DAYS * 24 * 3600 * 1000;
 const STORES = ['patients', 'doctors', 'appointments', 'visits', 'invoices', 'expenses', 'attachments', 'dental', 'procedures', 'vascular', 'vaccinations', 'growth', 'activity', 'outbox', 'waLeads', 'labOrders', 'stock', 'stockMoves', 'settings'];
@@ -130,6 +131,85 @@ export function createApp(db, { allowOrigin = '*' } = {}) {
         const { salt, hash } = hashPassword(password);
         db.prepare('INSERT INTO users (id, clinic_id, email, name, role, salt, hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(uid('u'), u.clinic_id, email, name, role, salt, hash, Date.now());
         return send(res, 200, { ok: true }, origin);
+      }
+
+      // ---- WhatsApp Business Cloud API ----
+      if (path === '/api/wa/config') {
+        const u = userFor(req); if (!u) return send(res, 401, { error: 'unauthorized' }, origin);
+        if (req.method === 'GET') {
+          const row = waConfigured(db, u.clinic_id);
+          return send(res, 200, { connected: !!row, phoneNumberId: row ? row.phone_number_id : '', wabaId: (row && row.waba_id) || '', verifyToken: (row && row.verify_token) || '', live: process.env.CDP_WA_LIVE === '1' }, origin);
+        }
+        if (!can(u.role, 'settings.edit')) return send(res, 403, { error: 'forbidden', need: 'settings.edit' }, origin);
+        if (req.method === 'POST') {
+          const b = await readBody(req);
+          const phoneNumberId = clean(b.phoneNumberId, 40), token = clean(b.token, 400), wabaId = clean(b.wabaId, 40);
+          const verifyToken = clean(b.verifyToken, 80) || uid('verify');
+          if (!phoneNumberId || !token) return send(res, 400, { error: 'invalid_config' }, origin);
+          saveWaConfig(db, u.clinic_id, { phoneNumberId, wabaId, token, verifyToken });
+          return send(res, 200, { ok: true, verifyToken }, origin);
+        }
+        if (req.method === 'DELETE') { dropWaConfig(db, u.clinic_id); return send(res, 200, { ok: true }, origin); }
+        return send(res, 405, { error: 'method' }, origin);
+      }
+
+      if (path === '/api/wa/send') {
+        if (req.method !== 'POST') return send(res, 405, { error: 'method' }, origin);
+        const u = userFor(req); if (!u) return send(res, 401, { error: 'unauthorized' }, origin);
+        if (!can(u.role, 'appointments.manage')) return send(res, 403, { error: 'forbidden', need: 'appointments.manage' }, origin);
+        const b = await readBody(req);
+        const to = normalizePhone(b.to); const template = clean(b.template, 60); const lang = b.lang === 'ar' ? 'ar' : 'en';
+        if (!to) return send(res, 400, { error: 'invalid_phone' }, origin);
+        if (!TEMPLATES[template]) return send(res, 400, { error: 'unknown_template' }, origin);
+        const cfg = waConfigured(db, u.clinic_id);
+        if (!cfg) return send(res, 400, { error: 'not_configured' }, origin);
+        const body = templateBody(template, lang, b.params || {});
+        const id = uid('wam');
+        // Without CDP_WA_LIVE the message is recorded and shown as test mode; nothing is sent to Meta.
+        if (process.env.CDP_WA_LIVE !== '1') {
+          addMessage(db, u.clinic_id, { id, to, template, lang, body, status: 'test_mode' });
+          return send(res, 200, { ok: true, id, status: 'test_mode', note: 'Server is not in live mode; nothing left the server.' }, origin);
+        }
+        try {
+          const waId = await callGraph(cfg, { to, template, lang, params: b.params || {} });
+          addMessage(db, u.clinic_id, { id, to, template, lang, body, status: 'sent', waId });
+          return send(res, 200, { ok: true, id, status: 'sent', waId }, origin);
+        } catch (e) {
+          addMessage(db, u.clinic_id, { id, to, template, lang, body, status: 'failed', error: String(e.message || e) });
+          return send(res, 502, { error: 'send_failed', detail: String(e.message || e) }, origin);
+        }
+      }
+
+      if (path === '/api/wa/messages') {
+        const u = userFor(req); if (!u) return send(res, 401, { error: 'unauthorized' }, origin);
+        const rows = db.prepare('SELECT id, to_phone, template, lang, body, status, wa_id, error, created_at, updated_at FROM wa_messages WHERE clinic_id = ? ORDER BY created_at DESC LIMIT 100').all(u.clinic_id);
+        return send(res, 200, { messages: rows.map((r) => ({ id: r.id, to: r.to_phone, template: r.template, lang: r.lang, body: r.body, status: r.status, waId: r.wa_id, error: r.error, at: r.created_at, updatedAt: r.updated_at })) }, origin);
+      }
+
+      // Meta calls this: GET to verify the webhook, POST for delivery statuses and inbound messages.
+      if (path === '/api/wa/webhook') {
+        if (req.method === 'GET') {
+          const mode = url.searchParams.get('hub.mode'), token = url.searchParams.get('hub.verify_token'), challenge = url.searchParams.get('hub.challenge') || '';
+          const row = token ? db.prepare('SELECT clinic_id FROM wa_config WHERE verify_token = ?').get(token) : null;
+          if (mode === 'subscribe' && row) { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end(challenge); }
+          return send(res, 403, { error: 'verify_failed' }, origin);
+        }
+        if (req.method !== 'POST') return send(res, 405, { error: 'method' }, origin);
+        const b = await readBody(req);
+        let handled = 0;
+        for (const entry of b.entry || []) {
+          for (const change of entry.changes || []) {
+            const v = change.value || {};
+            for (const st of v.statuses || []) { if (setStatus(db, { waId: st.id, status: st.status, error: (st.errors && st.errors[0] && st.errors[0].title) || null })) handled++; }
+            const clinicId = v.metadata ? clinicByPhoneNumberId(db, v.metadata.phone_number_id) : null;
+            for (const m of v.messages || []) {
+              if (!clinicId) continue;
+              addMessage(db, clinicId, { id: uid('wam'), to: normalizePhone(m.from), template: 'inbound', lang: 'ar', body: (m.text && m.text.body) || `[${m.type}]`, status: 'received', waId: m.id });
+              handled++;
+            }
+          }
+        }
+        return send(res, 200, { ok: true, handled }, origin);
       }
 
       if (path === '/api/sync') {

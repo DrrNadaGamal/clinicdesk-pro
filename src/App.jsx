@@ -95,7 +95,7 @@ export default function App() {
           <a href="#/queue" target="_blank" rel="noreferrer"><Icon name="tv" /><span className="label">{t('Waiting-room screen')}</span></a>
           <a href="#/book" target="_blank" rel="noreferrer"><Icon name="link" /><span className="label">{t('Patient booking page')}</span></a>
         </nav>
-        <div className="foot">ClinicDesk Pro v3.3 · {t('portfolio demo')}<br />{t('All records are synthetic.')}</div>
+        <div className="foot">ClinicDesk Pro v3.4 · {t('portfolio demo')}<br />{t('All records are synthetic.')}</div>
       </aside>
       <main className="main">
         <div className="appbar no-print">
