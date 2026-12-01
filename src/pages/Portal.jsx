@@ -121,6 +121,6 @@ export default function Portal() {
       <p className="tiny muted">{t('Payments are recorded at the clinic. Nothing is paid inside this page.')}</p>
     </section>}
 
-    <p className="tiny muted" style={{ textAlign: 'center' }}>{t('This portal shows the records this clinic keeps for you. It checks a short code, nothing more: it is not a national identity check and it does not encrypt anything by itself.')}</p>
+    <p className="tiny muted" style={{ textAlign: 'start' }}>{t('This portal shows the records this clinic keeps for you. It checks a short code, nothing more: it is not a national identity check and it does not encrypt anything by itself.')}</p>
   </>);
 }
