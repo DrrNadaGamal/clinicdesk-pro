@@ -15,6 +15,7 @@ import { TEMPLATES, templateById, templateForSpecialty, emptyExam, vitalsFor, cl
 import { ageInMonths } from '../growth.js';
 import { searchIcd, icdLabel } from '../icd10.js';
 import { checkRx, worstSeverity, SOURCES } from '../interactions.js';
+import { issueCode, revokeCode, codeState, PORTAL_DAYS } from '../portal.js';
 
 const MEASURES = ['Blood pressure (systolic)', 'Blood pressure (diastolic)', 'Fasting blood sugar', 'Random blood sugar', 'Visual acuity (right)', 'Visual acuity (left)', 'Heart rate', 'Temperature', 'Oxygen saturation', 'ABI (right)', 'ABI (left)', 'Creatinine', 'eGFR'];
 
@@ -150,6 +151,45 @@ function VisitForm({ patient, visit, onClose }) {
   );
 }
 
+
+// The code the clinic gives a patient so they can open their own records at /portal.
+function PortalCard({ patient }) {
+  const { t, lang, ts } = useT();
+  const [busy, setBusy] = useState(false); const [copied, setCopied] = useState(false);
+  const state = codeState(patient);
+  const link = `${location.origin}${location.pathname}#/portal`;
+  const message = lang === 'ar'
+    ? `بوابة المرضى في العيادة: ${link}\nرقم موبايلك: ${patient.phone}\nكود الدخول: ${patient.portalCode}\nالكود صالح ${PORTAL_DAYS} أيام. متشاركوش مع حد.`
+    : `Clinic patient portal: ${link}\nYour phone: ${patient.phone}\nYour code: ${patient.portalCode}\nThe code is valid for ${PORTAL_DAYS} days. Do not share it.`;
+  const issue = async () => { setBusy(true); try { await save('patients', issueCode(patient)); log('portal code issued', 'patient', patient.name); } finally { setBusy(false); } };
+  const revoke = async () => { setBusy(true); try { await save('patients', revokeCode(patient)); log('portal code revoked', 'patient', patient.name); } finally { setBusy(false); } };
+  return (
+    <section className="card">
+      <div className="card-h"><h2><Icon name="users" size={17} /> {t('Patient portal')}</h2>
+        <span className="tag">{state === 'active' ? t('code active') : state === 'expired' ? t('code expired') : t('no code')}</span></div>
+      {state === 'active' ? (
+        <>
+          <p className="muted small">{t('Give this code to the patient. They sign in at the portal with their phone number and this code.')}</p>
+          <p className="mono" style={{ fontSize: 22, letterSpacing: 3 }} dir="ltr">{patient.portalCode}</p>
+          <p className="tiny muted">{t('Valid until {d}', { d: ts(patient.portalCodeExp) })}</p>
+          <div className="row-gap">
+            <button className="btn sm" onClick={async () => { await navigator.clipboard?.writeText(message); setCopied(true); }}>{copied ? t('Copied') : t('Copy the message for the patient')}</button>
+            <a className="btn sm" href={waLink(patient.phone, message)} target="_blank" rel="noreferrer"><Icon name="send" size={14} /> WhatsApp</a>
+            <button className="btn sm" disabled={busy} onClick={issue}>{t('New code')}</button>
+            <button className="btn sm danger-o" disabled={busy} onClick={revoke}>{t('Revoke')}</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="muted small">{t('The portal lets a patient see their own appointments, prescriptions, lab results and bills, and cancel an appointment far enough ahead.')}</p>
+          <button className="btn primary" disabled={busy} onClick={issue}><Icon name="plus" size={14} /> {t('Create a portal code')}</button>
+        </>
+      )}
+      <p className="tiny muted">{t('Honest note: this is a short code check, not a verified identity. Anyone who knows the phone number and the code can open the record, so treat the code like a key and revoke it when you are done.')}</p>
+    </section>
+  );
+}
+
 function ExamChips({ exam }) {
   const { t } = useT();
   const s = examSummary(exam);
@@ -215,7 +255,8 @@ export default function PatientFile() {
             )}
           </section>
           <div className="stack">
-            <section className="card"><div className="card-h"><h2>{t('Upcoming appointments')}</h2></div>
+            {can('patients.edit') && <PortalCard patient={p} />}
+          <section className="card"><div className="card-h"><h2>{t('Upcoming appointments')}</h2></div>
               {appts.length === 0 ? <Empty>{t('Nothing booked.')}</Empty> : <table className="tbl"><tbody>{appts.map((a) => <tr key={a.id}><td>{date(a.date)} <span className="mono">{a.time}</span></td><td>{pick(doc(a.doctorId), 'name')}</td><td><Badge status={a.status} /></td></tr>)}</tbody></table>}
             </section>
             {clin && growth.length >= 2 && (
