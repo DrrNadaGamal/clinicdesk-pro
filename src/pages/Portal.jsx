@@ -9,6 +9,9 @@ import { patientByPhone, codeMatches, portalData, canCancel, cancelReason } from
 
 const STATUS = { pending: 'Waiting for the clinic to confirm', scheduled: 'Confirmed', checked_in: 'Checked in', in_progress: 'With the doctor', completed: 'Completed', cancelled: 'Cancelled', declined: 'Could not be confirmed', no_show: 'Missed' };
 const FLAG = { normal: 'Normal', low: 'Low', high: 'High', nochild: '' };
+// Messages are stored as keys, never as already-translated text, so switching language re-renders them correctly.
+const ERR = { no_patient: 'No patient with this phone number. Ask the clinic for a code.', bad_code: 'That code is wrong or has expired. Ask the clinic for a new one.' };
+const NOTE = { cancelled: 'Cancelled. The clinic sees it straight away.', too_late: 'This appointment is too close to cancel here. Call the clinic.', not_cancellable: 'This appointment cannot be cancelled here.' };
 
 export default function Portal() {
   const d = useData(); const { t, lang, pick, date, money } = useT();
@@ -21,8 +24,8 @@ export default function Portal() {
   const signIn = async () => {
     setErr('');
     const p = patientByPhone(d.patients, phone);
-    if (!p) return setErr(t('No patient with this phone number. Ask the clinic for a code.'));
-    if (!codeMatches(p, code)) return setErr(t('That code is wrong or has expired. Ask the clinic for a new one.'));
+    if (!p) return setErr('no_patient');
+    if (!codeMatches(p, code)) return setErr('bad_code');
     sessionStorage.setItem('cdp-portal', JSON.stringify({ patientId: p.id }));
     setSess({ patientId: p.id });
     await log('portal sign-in', 'portal', p.name);
@@ -31,10 +34,10 @@ export default function Portal() {
 
   const cancel = async (a) => {
     const why = cancelReason(a, Date.now(), hours);
-    if (why) return setNote(why === 'too_late' ? t('This appointment is too close to cancel here. Call the clinic.') : t('This appointment cannot be cancelled here.'));
+    if (why) return setNote(why === 'too_late' ? 'too_late' : 'not_cancellable');
     await save('appointments', { ...a, status: 'cancelled', cancelledBy: 'patient', cancelledAt: Date.now() }, { pub: true });
     await log('appointment cancelled by patient', 'appointment', `${view.patient.name} ${a.date} ${a.time}`);
-    setNote(t('Cancelled. The clinic sees it straight away.'));
+    setNote('cancelled');
   };
 
   const shell = (body) => (
@@ -50,7 +53,7 @@ export default function Portal() {
       <p className="muted">{t('Enter the phone number the clinic has for you, and the code they gave you.')}</p>
       <label className="vital"><span>{t('Phone')}</span><input value={phone} onChange={(e) => setPhone(e.target.value)} dir="ltr" placeholder="+20 10 0000 1007" /></label>
       <label className="vital" style={{ marginTop: 10 }}><span>{t('Code from the clinic')}</span><input value={code} onChange={(e) => setCode(e.target.value)} dir="ltr" inputMode="numeric" placeholder="123456" /></label>
-      {err && <p className="err">{err}</p>}
+      {err && <p className="err">{t(ERR[err] || err)}</p>}
       <button className="btn primary block" style={{ marginTop: 12 }} disabled={!phone || !code} onClick={signIn}>{t('Open my records')}</button>
       <p className="tiny muted">{t('The clinic gives you a six-digit code that expires after a few days. This is a simple code check, not a verified identity provider, so never share the code.')}</p>
       <p className="tiny muted"><Link to="/book">{t('Book an appointment')}</Link></p>
@@ -74,7 +77,7 @@ export default function Portal() {
         {[['appointments', t('Appointments')], ['prescriptions', t('Prescriptions')], ['results', t('Lab results')], ['bills', t('Bills')]].map(([k, label]) => (
           <button key={k} className={`chip ${tab === k ? 'on' : ''}`} onClick={() => { setTab(k); setNote(''); }}>{label}</button>))}
       </div>
-      {note && <p className="ok-s">{note}</p>}
+      {note && <p className="ok-s">{t(NOTE[note] || note)}</p>}
     </section>
 
     {tab === 'appointments' && <section className="card">
