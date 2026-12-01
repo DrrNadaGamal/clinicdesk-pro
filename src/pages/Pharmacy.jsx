@@ -65,7 +65,7 @@ function MoveModal({ item, kind, onClose, onBilled }) {
   };
   return (
     <Modal title={`${out ? t('Dispense') : t('Receive stock')} · ${lang === 'ar' && item.nameAr ? item.nameAr : item.name}`} onClose={onClose} foot={<><button className="btn" onClick={onClose}>{t('Cancel')}</button><button className="btn primary" onClick={submit}>{out ? t('Dispense') : t('Receive')}</button></>}>
-      <p className="muted">{t('In stock')}: <b>{item.qty}</b> {item.unit}</p>
+      <p className="muted">{t('In stock')}: <b>{item.qty}</b> {t(item.unit)}</p>
       <Field label={t('Quantity')}><input type="number" min="1" value={qty} onChange={(e) => setQty(e.target.value)} /></Field>
       {out && (chosen ? <div className="summary"><b>{chosen.name}</b> <button className="btn sm" onClick={() => { setPid(''); setQ(''); }}>{t('Change')}</button></div> : <>
         <input className="search" placeholder={t('Patient (optional): search by name')} value={q} onChange={(e) => setQ(e.target.value)} />
@@ -130,7 +130,7 @@ export default function Pharmacy() {
         {shown.length === 0 ? <Empty>{t('No items found.')}</Empty> : (
           <div className="scroll-x"><table className="tbl stack"><thead><tr><th>{t('Item')}</th><th>{t('In stock')}</th><th>{t('Expiry date')}</th><th>{t('Price')}</th><th>{t('Status')}</th><th /></tr></thead><tbody>
             {shown.map((i) => { const s = stateOf(i); return (
-              <tr key={i.id}><td data-label={t('Item')}><b>{nm(i)}</b><small className="sub">{i.unit} · {t('reorder at')} {dash(i.min)}</small></td><td data-label={t('In stock')} className="mono"><b>{dash(i.qty)}</b></td><td data-label={t('Expiry date')} style={{ whiteSpace: 'nowrap' }}>{date(i.exp)}</td><td data-label={t('Price')}>{money(i.price)}</td>
+              <tr key={i.id}><td data-label={t('Item')}><b>{nm(i)}</b><small className="sub">{t(i.unit)} · {t('reorder at')} {dash(i.min)}</small></td><td data-label={t('In stock')} className="mono"><b>{dash(i.qty)}</b></td><td data-label={t('Expiry date')} style={{ whiteSpace: 'nowrap' }}>{date(i.exp)}</td><td data-label={t('Price')}>{money(i.price)}</td>
                 <td data-label={t('Status')}><Badge status={s} label={t(LABEL[s])} /></td>
                 <td className="actions" data-label=""><button className="btn sm primary" disabled={s === 'expired' || i.qty === 0} onClick={() => setMove({ i, kind: 'out' })}>{t('Dispense')}</button><button className="btn sm" onClick={() => setMove({ i, kind: 'in' })}>{t('Receive')}</button><button className="btn sm" onClick={() => setEdit(i)}>{t('Edit')}</button></td></tr>); })}
           </tbody></table></div>)}

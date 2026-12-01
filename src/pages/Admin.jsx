@@ -75,7 +75,7 @@ export function ActivityLog() {
       <div className="topbar"><div><h1>{t('Activity log')}</h1><p className="muted">{t('Who did what, and when.')}</p></div></div>
       <section className="card"><input className="search" placeholder={t('Filter the log')} value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="scroll-x"><table className="tbl"><thead><tr><th>{t('When')}</th><th>{t('Who')}</th><th>{t('Action')}</th><th>{t('Details')}</th></tr></thead>
-          <tbody>{rows.map((a) => <tr key={a.id}><td className="muted nowrap">{ts(a.ts)}</td><td>{a.user}<span className="tag">{a.role}</span></td><td>{a.action}</td><td className="muted">{a.label}</td></tr>)}</tbody></table></div></section>
+          <tbody>{rows.map((a) => <tr key={a.id}><td className="muted nowrap">{ts(a.ts)}</td><td>{a.user}<span className="tag">{t(a.role)}</span></td><td>{t(a.action)}</td><td className="muted">{a.label}</td></tr>)}</tbody></table></div></section>
     </>
   );
 }
