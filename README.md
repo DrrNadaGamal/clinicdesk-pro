@@ -129,3 +129,9 @@ MIT
 - **Claims** (`#/claims`): one claim per invoice, with status (not sent yet, sent, approved, rejected, paid by the insurer), the insurer's reference, the approved amount and a rejection reason. The claim sheet prints on A4 with the clinic's details and can be saved as PDF.
 - **Branches** in Settings: name, address and phone per location, a switcher in the top bar, and the branch recorded on new appointments and invoices. The switcher filters the appointments list, the invoice list and the claims list. The Accounts page shows a totals table per branch that is not affected by the switcher.
 - Limits: nothing is transmitted to any insurer and no payer API is connected. A claim is a record the clinic keeps and sends by hand. Coverage is one percentage per payer (no per-service or per-patient limits, no co-pay tables, no approvals workflow). Branch filtering covers appointments, invoices and claims; the dashboard figures stay clinic-wide, and records made before a branch existed only appear under "All branches".
+
+## What v3.8 adds (light HR)
+
+- **HR** (`#/hr`, owner only): staff records for everyone who works here (name, role, phone, hire date, monthly salary, working here or left, note), leave requests with a type, date range and note, an approval step (approve or reject), and a monthly pay sheet per month.
+- **Pay sheet:** monthly salary, unpaid leave days approved inside that month, the deduction at one thirtieth of the salary per day, and the net. CSV export.
+- Limits: this is not payroll. No tax, no social insurance, no bank transfer files, no advances or bonuses, no attendance clock, no document storage. Leave is approved by the owner in the app and is not linked to the doctors' schedule or to bookings. Salary figures are typed by the clinic.
