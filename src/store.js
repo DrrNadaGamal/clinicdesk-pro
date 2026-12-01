@@ -5,7 +5,7 @@ import { uid } from './util.js';
 import { stamp, readCloud, writeCloud, deviceId, pendingChanges, mergeIncoming, api } from './sync.js';
 
 const DB_NAME = 'clinicdesk-pro';
-export const STORES = ['patients', 'doctors', 'appointments', 'visits', 'invoices', 'expenses', 'attachments', 'dental', 'procedures', 'vascular', 'vaccinations', 'growth', 'activity', 'outbox', 'waLeads', 'labOrders', 'stock', 'stockMoves', 'staff', 'leave', 'settings'];
+export const STORES = ['patients', 'doctors', 'appointments', 'visits', 'invoices', 'expenses', 'attachments', 'dental', 'procedures', 'vascular', 'vaccinations', 'growth', 'activity', 'outbox', 'waLeads', 'labOrders', 'stock', 'stockMoves', 'staff', 'leave', 'packages', 'settings'];
 let db = null;
 const savedBranch = typeof localStorage !== 'undefined' ? localStorage.getItem('cdp-branch') || '' : '';
 let state = { ready: false, session: null, branch: savedBranch };
@@ -26,7 +26,7 @@ export const activeBranch = () => state.branch || '';
 
 function openDB() {
   return new Promise((res, rej) => {
-    const r = indexedDB.open(DB_NAME, 5);
+    const r = indexedDB.open(DB_NAME, 6);
     r.onupgradeneeded = () => { const d = r.result; [...STORES, 'blobs'].forEach((s) => { if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: 'id' }); }); };
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
@@ -52,7 +52,7 @@ export const PERMS = [
   'patients.view', 'patients.edit', 'clinical.view', 'clinical.edit', 'appointments.manage',
   'billing.view', 'billing.edit', 'reports.view', 'trash.manage', 'team.manage', 'log.view', 'settings.edit',
 ];
-const STORE_PERM = { labOrders: 'clinical.edit', visits: 'clinical.edit', attachments: 'clinical.edit', dental: 'clinical.edit', procedures: 'clinical.edit', vascular: 'clinical.edit', vaccinations: 'clinical.edit', growth: 'clinical.edit', invoices: 'billing.edit', expenses: 'billing.edit', patients: 'patients.edit', doctors: 'settings.edit', staff: 'team.manage', leave: 'team.manage' };
+const STORE_PERM = { labOrders: 'clinical.edit', visits: 'clinical.edit', attachments: 'clinical.edit', dental: 'clinical.edit', procedures: 'clinical.edit', vascular: 'clinical.edit', vaccinations: 'clinical.edit', growth: 'clinical.edit', invoices: 'billing.edit', expenses: 'billing.edit', patients: 'patients.edit', doctors: 'settings.edit', staff: 'team.manage', leave: 'team.manage', packages: 'billing.edit' };
 export function can(perm, s = state) {
   const u = s.session; if (!u || !s.settings) return false;
   return !!(s.settings.perms[u.role] || {})[perm];

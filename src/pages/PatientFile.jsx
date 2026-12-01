@@ -17,6 +17,7 @@ import { searchIcd, icdLabel } from '../icd10.js';
 import { checkRx, worstSeverity, SOURCES } from '../interactions.js';
 import { issueCode, revokeCode, codeState, PORTAL_DAYS } from '../portal.js';
 import Dictate from '../Dictate.jsx';
+import Packages from './Packages.jsx';
 import { appendText } from '../dictation.js';
 
 const MEASURES = ['Blood pressure (systolic)', 'Blood pressure (diastolic)', 'Fasting blood sugar', 'Random blood sugar', 'Visual acuity (right)', 'Visual acuity (left)', 'Heart rate', 'Temperature', 'Oxygen saturation', 'ABI (right)', 'ABI (left)', 'Creatinine', 'eGFR'];
@@ -227,7 +228,7 @@ export default function PatientFile() {
   const doc = (x) => d.doctors.find((y) => y.id === x);
   const growth = visits.filter((v) => v.weight).sort((a, b) => a.date.localeCompare(b.date)).slice(-8);
   const isChild = ageOf(p.birth) < 18;
-  const tabs = [['overview', 'Overview'], clin && isChild && ['pediatrics', 'Pediatrics'], clin && ['trends', 'Trends'], clin && ['dental', 'Dental chart'], clin && ['vascular', 'Vascular & cath'], clin && ['files', 'Photos & X-rays'], bill && ['billing', 'Billing']].filter(Boolean);
+  const tabs = [['overview', 'Overview'], clin && isChild && ['pediatrics', 'Pediatrics'], clin && ['trends', 'Trends'], clin && ['dental', 'Dental chart'], clin && ['vascular', 'Vascular & cath'], clin && ['files', 'Photos & X-rays'], bill && ['packages', 'Packages'], bill && ['billing', 'Billing']].filter(Boolean);
   return (
     <>
       <div className="topbar">
@@ -289,6 +290,7 @@ export default function PatientFile() {
       {tab === 'dental' && clin && <Dental patient={p} />}
       {tab === 'vascular' && clin && <Vascular patient={p} />}
       {tab === 'files' && clin && <FilesTab patient={p} />}
+      {tab === 'packages' && bill && <Packages patient={p} />}
       {tab === 'billing' && bill && (
         <section className="card">
           <div className="card-h"><h2>{t('Invoices')}</h2>{can('billing.edit') && <button className="btn sm primary" onClick={() => setInv('new')}><Icon name="plus" size={14} /> {t('New invoice')}</button>}</div>
