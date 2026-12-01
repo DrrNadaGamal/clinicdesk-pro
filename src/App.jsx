@@ -7,6 +7,7 @@ import Dashboard from './pages/Dashboard.jsx';
 import Staff from './pages/Staff.jsx';
 import Lab from './pages/Lab.jsx';
 import Pharmacy from './pages/Pharmacy.jsx';
+import Charges from './pages/Charges.jsx';
 import Patients from './pages/Patients.jsx';
 import Groups from './pages/Groups.jsx';
 import PatientFile from './pages/PatientFile.jsx';
@@ -70,6 +71,7 @@ export default function App() {
     can('clinical.view') && ['/groups', 'Diagnosis groups', 'chart'],
     can('appointments.manage') && ['/appointments', 'Appointments', 'cal'],
     can('appointments.manage') && ['/notify', 'Messages', 'bell'],
+    (can('billing.view') || can('billing.edit')) && ['/charges', 'Charges', 'receipt'],
     can('clinical.view') && ['/lab', 'Lab', 'chart'],
     (can('clinical.edit') || can('appointments.manage')) && ['/pharmacy', 'Pharmacy', 'shield'],
     (can('billing.view') || can('reports.view')) && ['/accounts', 'Accounts', 'wallet'],
@@ -90,7 +92,7 @@ export default function App() {
           <a href="#/queue" target="_blank" rel="noreferrer"><Icon name="tv" /><span className="label">{t('Waiting-room screen')}</span></a>
           <a href="#/book" target="_blank" rel="noreferrer"><Icon name="link" /><span className="label">{t('Patient booking page')}</span></a>
         </nav>
-        <div className="foot">ClinicDesk Pro v2.9 · {t('portfolio demo')}<br />{t('All records are synthetic.')}</div>
+        <div className="foot">ClinicDesk Pro v3.0 · {t('portfolio demo')}<br />{t('All records are synthetic.')}</div>
       </aside>
       <main className="main">
         <div className="appbar no-print">
@@ -109,6 +111,7 @@ export default function App() {
           <Route path="/appointments" element={guard('appointments.manage', <Appointments />)} />
           <Route path="/notify" element={guard('appointments.manage', <Notify />)} />
           <Route path="/accounts" element={(can('billing.view') || can('reports.view')) ? <Accounts /> : <Navigate to="/" replace />} />
+          <Route path="/charges" element={(can('billing.view') || can('billing.edit')) ? <Charges /> : <Navigate to="/" replace />} />
           <Route path="/lab" element={guard('clinical.view', <Lab />)} />
           <Route path="/pharmacy" element={(can('clinical.edit') || can('appointments.manage')) ? <Pharmacy /> : <Navigate to="/" replace />} />
           <Route path="/staff" element={guard('team.manage', <Staff />)} />

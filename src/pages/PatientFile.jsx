@@ -148,6 +148,7 @@ export default function PatientFile() {
         <div className="who big"><Avatar name={p.name} /><div><h1>{p.name}</h1><p className="muted">{p.fileNo} · {ageOf(p.birth) < 2 && p.birth ? `${Math.floor(ageInMonths(p.birth, today()))} ${t('months')}` : `${ageOf(p.birth)} ${t('years')}`} · {p.sex === 'F' ? t('Female') : t('Male')} · <span dir="ltr">{p.phone}</span></p></div></div>
         <div className="row-gap">
           <a className="btn" href={waLink(p.phone, '')} target="_blank" rel="noreferrer"><Icon name="send" size={15} /> WhatsApp</a>
+          {can('billing.edit') && <Link className="btn" to={`/charges?p=${p.id}`}><Icon name="receipt" size={15} /> {t('Charge')}</Link>}
           {can('patients.edit') && <button className="btn" onClick={() => setEditing(true)}>{t('Edit')}</button>}
           {can('patients.edit') && <button className="btn danger-o" onClick={async () => { await softDelete('patients', p, p.name); nav('/patients'); }}><Icon name="trash" size={15} /></button>}
         </div>

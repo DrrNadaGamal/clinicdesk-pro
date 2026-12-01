@@ -4,16 +4,16 @@
 import { addDays, today, ageOf } from './util.js';
 
 export const LAB_TESTS = [
-  { id: 'hb', en: 'Hemoglobin', ar: 'الهيموجلوبين', unit: 'g/dL', m: [13.5, 17.5], f: [12, 15.5] },
-  { id: 'wbc', en: 'White blood cells (WBC)', ar: 'كرات الدم البيضاء', unit: '×10³/µL', m: [4, 11], f: [4, 11] },
-  { id: 'plt', en: 'Platelets', ar: 'الصفائح الدموية', unit: '×10³/µL', m: [150, 450], f: [150, 450] },
-  { id: 'glu', en: 'Fasting glucose', ar: 'سكر صائم', unit: 'mg/dL', m: [70, 99], f: [70, 99] },
-  { id: 'a1c', en: 'HbA1c', ar: 'السكر التراكمي', unit: '%', m: [4, 5.6], f: [4, 5.6] },
-  { id: 'cre', en: 'Creatinine', ar: 'الكرياتينين', unit: 'mg/dL', m: [0.7, 1.3], f: [0.6, 1.1] },
-  { id: 'alt', en: 'ALT (SGPT)', ar: 'إنزيم الكبد ALT', unit: 'U/L', m: [7, 55], f: [7, 45] },
-  { id: 'tsh', en: 'TSH', ar: 'الغدة الدرقية TSH', unit: 'mIU/L', m: [0.4, 4], f: [0.4, 4] },
-  { id: 'chol', en: 'Total cholesterol', ar: 'الكوليسترول الكلي', unit: 'mg/dL', m: [0, 200], f: [0, 200] },
-  { id: 'vitd', en: 'Vitamin D (25-OH)', ar: 'فيتامين د', unit: 'ng/mL', m: [30, 100], f: [30, 100] },
+  { id: 'hb', en: 'Hemoglobin', ar: 'الهيموجلوبين', unit: 'g/dL', m: [13.5, 17.5], f: [12, 15.5] , price: 60},
+  { id: 'wbc', en: 'White blood cells (WBC)', ar: 'كرات الدم البيضاء', unit: '×10³/µL', m: [4, 11], f: [4, 11] , price: 70},
+  { id: 'plt', en: 'Platelets', ar: 'الصفائح الدموية', unit: '×10³/µL', m: [150, 450], f: [150, 450] , price: 80},
+  { id: 'glu', en: 'Fasting glucose', ar: 'سكر صائم', unit: 'mg/dL', m: [70, 99], f: [70, 99] , price: 40},
+  { id: 'a1c', en: 'HbA1c', ar: 'السكر التراكمي', unit: '%', m: [4, 5.6], f: [4, 5.6] , price: 220},
+  { id: 'cre', en: 'Creatinine', ar: 'الكرياتينين', unit: 'mg/dL', m: [0.7, 1.3], f: [0.6, 1.1] , price: 60},
+  { id: 'alt', en: 'ALT (SGPT)', ar: 'إنزيم الكبد ALT', unit: 'U/L', m: [7, 55], f: [7, 45] , price: 70},
+  { id: 'tsh', en: 'TSH', ar: 'الغدة الدرقية TSH', unit: 'mIU/L', m: [0.4, 4], f: [0.4, 4] , price: 250},
+  { id: 'chol', en: 'Total cholesterol', ar: 'الكوليسترول الكلي', unit: 'mg/dL', m: [0, 200], f: [0, 200] , price: 90},
+  { id: 'vitd', en: 'Vitamin D (25-OH)', ar: 'فيتامين د', unit: 'ng/mL', m: [30, 100], f: [30, 100] , price: 550},
 ];
 export const testById = (id) => LAB_TESTS.find((x) => x.id === id);
 export const rangeFor = (test, patient) => (patient?.sex === 'F' ? test.f : test.m);

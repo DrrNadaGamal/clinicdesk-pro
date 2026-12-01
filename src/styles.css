@@ -221,3 +221,16 @@ html[dir=rtl] .wa-bub.bot{border-bottom-left-radius:12px;border-bottom-right-rad
 .rx-exam span{font-weight:700;color:var(--ink-soft);margin-inline-end:6px}
 @media(max-width:640px){.exam-top{grid-template-columns:1fr}.vitals-grid{grid-template-columns:repeat(2,1fr)}.exam-row{flex-direction:column;align-items:stretch;gap:6px}.seg button{flex:1}}
 .exam-sum .exam-note{flex:1 0 100%;margin:2px 0 0;font-size:.82rem;color:var(--ink-soft)}
+
+/* v3.0 charges: one screen, charge + fee + payment */
+.charge-sum{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;justify-content:flex-end;background:#f6fafb;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:6px 0 4px}
+.charge-sum div{display:flex;flex-direction:column;gap:2px}
+.charge-sum span{font-size:.76rem;color:var(--muted);font-weight:600}
+.charge-sum b{font-variant-numeric:tabular-nums}
+.charge-sum .big b{font-size:1.15rem;color:var(--primary-strong)}
+.receipt .rc-head{text-align:center;border-bottom:2px solid var(--primary);padding-bottom:8px;margin-bottom:10px}
+.receipt .rc-head h2{margin:0;font-size:1.2rem}
+.receipt .rc-head p{margin:2px 0 0;font-size:.78rem;color:var(--muted)}
+.receipt .rc-title{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:8px}
+.receipt .rc-title span{letter-spacing:.08em;text-transform:uppercase;font-size:.78rem;color:var(--muted)}
+@media(max-width:640px){.charge-sum{gap:10px;justify-content:space-between}}

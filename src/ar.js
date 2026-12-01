@@ -285,4 +285,12 @@ Object.assign(AR, {
   'General appearance': 'الحالة العامة', 'Hydration': 'الجفاف', 'Throat': 'الزور', 'Ears': 'الأذن', 'Oral mucosa': 'الغشاء المخاطي للفم', 'Caries': 'التسوس', 'Gums': 'اللثة',
   'SpO₂': 'SpO₂', 'Resp. rate': 'معدل التنفس',
   'Vitals saved here are added to the trend charts automatically. The template follows the doctor’s specialty and you can change it for this visit.': 'العلامات الحيوية اللي تتسجل هنا بتضاف لرسوم التطور تلقائيًا. القالب بيتحدد حسب تخصص الدكتور وتقدري تغيّريه للزيارة دي.',
+  'Charge': 'تحصيل رسوم', 'Charges': 'الفحوصات والرسوم', 'Clinic service': 'خدمة العيادة', 'Lab test': 'تحليل معمل', 'Procedure': 'إجراء طبي', 'Charge type': 'نوع الرسوم', 'Choose an item': 'اختاري البند',
+  'Doctor (optional)': 'الدكتور (اختياري)', 'No doctor': 'بدون دكتور', "Doctor's fee": 'قيمة الكشف', 'Payment method': 'طريقة الدفع', 'Amount received': 'المبلغ المستلم',
+  'Record and collect': 'تسجيل وتحصيل الرسوم', 'Your role cannot record charges.': 'صلاحيتك مش بتسمح بتسجيل الرسوم.', 'Collected today': 'المحصّل النهاردة', 'No charges collected today.': 'مفيش رسوم اتحصّلت النهاردة.', 'New charge': 'رسوم جديدة',
+  'Receipt': 'إيصال', 'Search patient by name, phone or file number': 'دوّري على المريض بالاسم أو التليفون أو رقم الملف',
+  'Record a visit, a test or a procedure and collect the fee in one step.': 'سجّلي كشف أو تحليل أو إجراء وحرّري الرسوم في خطوة واحدة.',
+  'Every charge here is an invoice in Accounts, so it shows up in the daily close and the profit report without extra work.': 'كل رسوم هنا بتتسجل فاتورة في الحسابات، فبتظهر في تقفيل اليوم وتقرير الأرباح من غير شغل زيادة.',
+  'The quantity has to be at least one.': 'الكمية لازم تكون واحد على الأقل.', 'The price cannot be negative.': 'السعر ما ينفعش يكون بالسالب.',
+  'The amount received cannot be negative.': 'المبلغ المستلم ما ينفعش يكون بالسالب.', 'The amount received is more than the total.': 'المبلغ المستلم أكبر من الإجمالي.', 'Pick what you are charging for.': 'اختاري البند اللي هتحصّلي عليه.',
 });

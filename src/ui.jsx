@@ -35,6 +35,7 @@ export function Icon({ name, size = 18 }) {
     img: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M9 9h.01',
     clock: 'M12 7v5l3 2M12 21a9 9 0 100-18 9 9 0 000 18z',
     globe: 'M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
+    receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
   };
   return <svg className="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[name] || P.home} /></svg>;
 }

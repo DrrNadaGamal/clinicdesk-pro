@@ -59,6 +59,39 @@ export function PrescriptionModal({ visit, patient, doctor, clinic, onClose }) {
   );
 }
 
+export function ReceiptPrint({ invoice, patient, clinic, doctor }) {
+  const { t, date, money, lang, pick } = useT();
+  const tot = invoiceTotals(invoice);
+  const method = invoice.payments?.[0]?.method || 'cash';
+  return (
+    <div className="print-area sheet receipt">
+      <header className="rc-head">
+        <h2>{lang === 'ar' ? clinic.nameAr : clinic.name}</h2>
+        <p>{lang === 'ar' ? clinic.addressAr : clinic.address} · {clinic.phone}</p>
+      </header>
+      <div className="rc-title"><span>{t('Receipt')}</span><b>{invoice.no}</b></div>
+      <div className="rx-meta">
+        <div><span>{t('Patient')}</span><b>{patient?.name}</b></div>
+        <div><span>{t('File no.')}</span><b>{patient?.fileNo}</b></div>
+        <div><span>{t('Date')}</span><b>{date(invoice.date)}</b></div>
+        <div><span>{t('Doctor')}</span><b>{doctor ? pick(doctor, 'name') : '-'}</b></div>
+      </div>
+      <table className="tbl inv">
+        <thead><tr><th>{t('Description')}</th><th>{t('Qty')}</th><th>{t('Price')}</th><th>{t('Amount')}</th></tr></thead>
+        <tbody>{invoice.items.map((i, k) => <tr key={k}><td>{i.desc}</td><td>{i.qty}</td><td>{money(i.price)}</td><td>{money(i.qty * i.price)}</td></tr>)}</tbody>
+      </table>
+      <div className="totals">
+        <div><span>{t('Subtotal')}</span><b>{money(tot.sub)}</b></div>
+        <div><span>{t('VAT 14%')}</span><b>{money(tot.vat)}</b></div>
+        <div className="big"><span>{t('Total')}</span><b>{money(tot.total)}</b></div>
+        <div><span>{t('Paid')} · {t(method === 'card' ? 'Card' : method === 'wallet' ? 'Wallet' : 'Cash')}</span><b>{money(tot.paid)}</b></div>
+        {tot.due > 0 && <div className="big"><span>{t('Balance due')}</span><b>{money(tot.due)}</b></div>}
+      </div>
+      <Footer clinic={clinic} />
+    </div>
+  );
+}
+
 export function InvoicePrint({ invoice, patient, clinic }) {
   const { t, date, money } = useT(); const tot = invoiceTotals(invoice);
   return (
