@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { useData, save, softDelete, can, log } from '../store.js';
+import { useData, save, softDelete, can, log, activeBranch } from '../store.js';
 import { useT } from '../i18n.jsx';
 import { Modal, Icon, Badge, Field, Empty, Avatar } from '../ui.jsx';
 import { MessageModal, contactOf } from './Notify.jsx';
 import { PatientForm } from './Patients.jsx';
-import { today, addDays, freeSlots, isWorkingDay, live, uid, waLink } from '../util.js';
+import { today, addDays, freeSlots, isWorkingDay, live, uid, waLink, inBranch } from '../util.js';
 import { SERVICES } from '../seed.js';
 
 export const newRef = () => 'CD-' + Math.random().toString(36).slice(2, 7).toUpperCase();
@@ -33,7 +33,7 @@ function BookForm({ onClose, preset }) {
     if (!time) return setErr(t('Choose a time slot.'));
     // re-check against the latest data so two receptionists cannot double-book
     if (!freeSlots(doc, date, d.appointments).includes(time)) return setErr(t('That slot was just taken. Pick another one.'));
-    await save('appointments', { id: uid('a'), ref: newRef(), patientId: pid, doctorId, date, time, service, status: 'scheduled', source: 'staff', createdAt: Date.now() });
+    await save('appointments', { id: uid('a'), ref: newRef(), patientId: pid, doctorId, date, time, service, status: 'scheduled', source: 'staff', branchId: activeBranch(), createdAt: Date.now() });
     log('appointment booked', 'appointment', `${chosen.name} ${date} ${time}`); onClose();
   };
   return (
@@ -66,10 +66,10 @@ function BookForm({ onClose, preset }) {
 export default function Appointments() {
   const d = useData(); const { t, pick, day, lang } = useT();
   const [date, setDate] = useState(today()); const [docF, setDocF] = useState('all'); const [book, setBook] = useState(false); const [msg, setMsg] = useState(null);
-  const pending = d.appointments.filter((a) => !a.deleted && a.status === 'pending').sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const pending = d.appointments.filter((a) => !a.deleted && inBranch(a, d.branch) && a.status === 'pending').sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const leads = (d.waLeads || []).filter((l) => l.status === 'open').sort((a, b) => b.ts - a.ts).slice(0, 8);
   const docs = d.doctors.filter((x) => docF === 'all' || x.id === docF);
-  const dayAppts = d.appointments.filter((a) => !a.deleted && a.date === date && a.status !== 'pending' && a.status !== 'declined');
+  const dayAppts = d.appointments.filter((a) => !a.deleted && inBranch(a, d.branch) && a.date === date && a.status !== 'pending' && a.status !== 'declined');
   const svc = (k) => (lang === 'ar' ? SERVICES[k]?.ar : SERVICES[k]?.en) || k;
 
   const confirm = async (a) => {

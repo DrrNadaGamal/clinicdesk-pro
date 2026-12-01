@@ -4,7 +4,7 @@ import { useT } from '../i18n.jsx';
 import { Modal, Icon, Badge, Field, Empty, Bars } from '../ui.jsx';
 import InvoiceModal from './InvoiceModal.jsx';
 import { monthlyFinance } from './Dashboard.jsx';
-import { invoiceTotals, today, uid, downloadCSV, monthKey } from '../util.js';
+import { invoiceTotals, today, uid, downloadCSV, monthKey, inBranch } from '../util.js';
 
 export const EXPENSE_CATS = ['Rent', 'Salaries', 'Supplies', 'Utilities', 'Lab fees', 'Marketing', 'Equipment', 'Other'];
 
@@ -32,7 +32,8 @@ export default function Accounts() {
   const bill = can('billing.view'), rep = can('reports.view'), edit = can('billing.edit');
   const tabs = [bill && ['invoices', 'Invoices'], bill && ['installments', 'Installments'], rep && ['expenses', 'Expenses'], rep && ['profit', 'Profit report']].filter(Boolean);
   const [tab, setTab] = useState(tabs[0][0]); const [inv, setInv] = useState(null); const [exp, setExp] = useState(false); const [flt, setFlt] = useState('all'); const [months, setMonths] = useState(6);
-  const invs = d.invoices.filter((i) => !i.deleted); const pname = (id) => d.patients.find((p) => p.id === id)?.name || '-';
+  const allInvs = d.invoices.filter((i) => !i.deleted);
+  const invs = allInvs.filter((i) => inBranch(i, d.branch)); const pname = (id) => d.patients.find((p) => p.id === id)?.name || '-';
   const rows = invs.map((i) => ({ i, x: invoiceTotals(i) })).filter((r) => flt === 'all' || r.x.status === flt).sort((a, b) => b.i.date.localeCompare(a.i.date) || b.i.no.localeCompare(a.i.no)).slice(0, 60);
   const insts = invs.flatMap((i) => (i.plan ? i.plan.installments.map((x) => ({ ...x, inv: i })) : [])).filter((x) => !x.paidAt).sort((a, b) => a.due.localeCompare(b.due));
   const exps = d.expenses.filter((e) => !e.deleted).sort((a, b) => b.date.localeCompare(a.date));
@@ -52,6 +53,18 @@ export default function Accounts() {
           <div className="chips">{['all', 'unpaid', 'partial', 'paid'].map((s) => <button key={s} className={`chip ${flt === s ? 'on' : ''}`} onClick={() => setFlt(s)}>{t({ all: 'All', unpaid: 'Unpaid', partial: 'Partly paid', paid: 'Paid' }[s])}</button>)}</div>
           <div className="scroll-x"><table className="tbl hover"><thead><tr><th>{t('Invoice')}</th><th>{t('Patient')}</th><th>{t('Date')}</th><th>{t('Total')}</th><th>{t('Balance due')}</th><th>{t('Status')}</th></tr></thead>
             <tbody>{rows.map(({ i, x }) => <tr key={i.id} onClick={() => setInv(i.id)}><td className="mono">{i.no}</td><td>{pname(i.patientId)}</td><td>{date(i.date)}</td><td>{money(x.total)}</td><td>{money(x.due)}</td><td><Badge status={x.status} />{i.plan && <span className="tag">{t('Installments')}</span>}</td></tr>)}</tbody></table></div>
+        </section>
+      )}
+      {tab === 'invoices' && (d.settings?.branches || []).length > 0 && (
+        <section className="card"><div className="card-h"><h2>{t('Branch totals')}</h2></div>
+          <p className="muted">{t('These figures are for every branch, whatever the switcher is set to.')}</p>
+          <div className="scroll-x"><table className="tbl"><thead><tr><th>{t('Branch')}</th><th className="num">{t('Invoices')}</th><th className="num">{t('Total')}</th><th className="num">{t('Collected')}</th><th className="num">{t('Balance due')}</th></tr></thead><tbody>
+            {[...(d.settings?.branches || []).map((b) => ({ id: b.id, name: b.name })), { id: '', name: t('No branch') }].map((b) => {
+              const list = allInvs.filter((i) => (i.branchId || '') === b.id);
+              const tt = list.reduce((a, i) => { const x = invoiceTotals(i); return { total: a.total + x.total, paid: a.paid + x.paid, due: a.due + x.due }; }, { total: 0, paid: 0, due: 0 });
+              return <tr key={b.id || 'none'}><td>{b.name}</td><td className="num">{list.length}</td><td className="num">{money(tt.total)}</td><td className="num">{money(tt.paid)}</td><td className="num">{money(tt.due)}</td></tr>;
+            })}
+          </tbody></table></div>
         </section>
       )}
       {tab === 'installments' && (

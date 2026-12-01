@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Navigate, Route, Routes, Link, useLocation } from 'react-router-dom';
-import { useData, can, signIn, signOut } from './store.js';
+import { useData, can, signIn, signOut, setBranch } from './store.js';
 import { useT } from './i18n.jsx';
 import { Icon, Avatar } from './ui.jsx';
 import Dashboard from './pages/Dashboard.jsx';
@@ -8,6 +8,7 @@ import Staff from './pages/Staff.jsx';
 import Lab from './pages/Lab.jsx';
 import Pharmacy from './pages/Pharmacy.jsx';
 import Charges from './pages/Charges.jsx';
+import Claims from './pages/Claims.jsx';
 import Patients from './pages/Patients.jsx';
 import Groups from './pages/Groups.jsx';
 import PatientFile from './pages/PatientFile.jsx';
@@ -78,6 +79,7 @@ export default function App() {
     can('clinical.view') && ['/lab', 'Lab', 'chart'],
     (can('clinical.edit') || can('appointments.manage')) && ['/pharmacy', 'Pharmacy', 'shield'],
     (can('billing.view') || can('reports.view')) && ['/accounts', 'Accounts', 'wallet'],
+    (can('billing.view') || can('billing.edit')) && ['/claims', 'Claims', 'receipt'],
     can('team.manage') && ['/staff', 'Staff & commission', 'users'],
     can('team.manage') && ['/team', 'Team & permissions', 'shield'],
     can('trash.manage') && ['/trash', 'Recycle bin', 'trash'],
@@ -96,12 +98,18 @@ export default function App() {
           <a href="#/queue" target="_blank" rel="noreferrer"><Icon name="tv" /><span className="label">{t('Waiting-room screen')}</span></a>
           <a href="#/book" target="_blank" rel="noreferrer"><Icon name="link" /><span className="label">{t('Patient booking page')}</span></a>
         </nav>
-        <div className="foot">ClinicDesk Pro v3.6 · {t('portfolio demo')}<br />{t('All records are synthetic.')}</div>
+        <div className="foot">ClinicDesk Pro v3.7 · {t('portfolio demo')}<br />{t('All records are synthetic.')}</div>
       </aside>
       <main className="main">
         <div className="appbar no-print">
           <button className="burger" onClick={() => setMenu(!menu)} aria-label="Menu"><span /><span /><span /></button>
           <div className="spacer" />
+          {(d.settings?.branches || []).length > 0 && (
+            <select className="chip" aria-label={t('Branch')} value={d.branch || ''} onChange={(e) => setBranch(e.target.value)}>
+              <option value="">{t('All branches')}</option>
+              {(d.settings?.branches || []).map((b) => <option key={b.id} value={b.id}>{pick(b, 'name')}</option>)}
+            </select>
+          )}
           <span className={`pill ${online ? 'on' : 'off'}`} title={t('Works offline: your data is stored in this browser')}><Icon name="wifi" size={14} /> {online ? t('Online') : t('Offline mode: all changes are saved on this device')}</span>
           <LangSwitch />
           <div className="whoami"><Avatar name={u.name} /><div><b>{pick(u, 'name')}</b><small>{pick(u, 'title')}</small></div></div>
@@ -114,6 +122,7 @@ export default function App() {
           <Route path="/groups" element={guard('clinical.view', <Groups />)} />
           <Route path="/appointments" element={guard('appointments.manage', <Appointments />)} />
           <Route path="/notify" element={guard('appointments.manage', <Notify />)} />
+          <Route path="/claims" element={(can('billing.view') || can('billing.edit')) ? <Claims /> : <Navigate to="/" replace />} />
           <Route path="/accounts" element={(can('billing.view') || can('reports.view')) ? <Accounts /> : <Navigate to="/" replace />} />
           <Route path="/charges" element={(can('billing.view') || can('billing.edit')) ? <Charges /> : <Navigate to="/" replace />} />
           <Route path="/lab" element={guard('clinical.view', <Lab />)} />

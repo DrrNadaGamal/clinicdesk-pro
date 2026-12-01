@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useData, save, restore, hardDelete, can, log, PERMS, wipeAll, signOut } from '../store.js';
+import { useData, save, patchSettings, restore, hardDelete, can, log, PERMS, wipeAll, signOut } from '../store.js';
 import { useT } from '../i18n.jsx';
 import { Icon, Avatar, Empty, Field, Modal } from '../ui.jsx';
 import { uid } from '../util.js';
@@ -82,6 +82,8 @@ export function ActivityLog() {
 
 export function Settings() {
   const d = useData(); const { t, pick } = useT(); const s = d.settings; const [c, setC] = useState(s.clinic); const [saved, setSaved] = useState(false); const [copied, setCopied] = useState('');
+  const [payers, setPayers] = useState(s.payers || []); const [payersSaved, setPayersSaved] = useState(false);
+  const [branches, setBranches] = useState(s.branches || []); const [branchesSaved, setBranchesSaved] = useState(false);
   const set = (k) => (e) => { setC({ ...c, [k]: e.target.value }); setSaved(false); };
   const base = `${location.origin}${location.pathname}#/wa`;
   const copy = async (url) => { await navigator.clipboard?.writeText(url); setCopied(url); };
@@ -108,6 +110,32 @@ export function Settings() {
               <td className="actions"><button className="btn sm" onClick={() => copy(url)}>{copied === url ? t('Copied') : t('Copy link')}</button><a className="btn sm" href={url} target="_blank" rel="noreferrer">{t('Open')}</a></td></tr>); })}
         </tbody></table>
       </section>
+      <section className="card"><div className="card-h"><h2>{t('Insurance payers')}</h2></div>
+        <p className="muted">{t('Add the insurers this clinic deals with and the share each one covers. The share is a default: you can change it on any invoice.')}</p>
+        <table className="tbl"><thead><tr><th>{t('Payer')}</th><th style={{ width: 110 }}>{t('Coverage %')}</th><th>{t('Note')}</th><th /></tr></thead><tbody>
+          {payers.map((p, i) => (
+            <tr key={p.id}>
+              <td><input value={p.name} onChange={(e) => setPayers(payers.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} /></td>
+              <td><input type="number" min="0" max="100" value={p.coverage} onChange={(e) => setPayers(payers.map((x, j) => (j === i ? { ...x, coverage: Number(e.target.value) } : x)))} /></td>
+              <td><input value={p.note || ''} onChange={(e) => setPayers(payers.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)))} /></td>
+              <td className="actions"><button className="x" onClick={() => setPayers(payers.filter((_, j) => j !== i))}><Icon name="x" size={14} /></button></td>
+            </tr>))}
+        </tbody></table>
+        <div className="row-gap"><button className="btn" onClick={() => setPayers([...payers, { id: uid('pay'), name: '', coverage: 80, note: '' }])}>{t('Add payer')}</button>
+          <button className="btn primary" onClick={async () => { await patchSettings({ payers: payers.filter((p) => p.name.trim()) }); log('insurance payers changed', 'settings', String(payers.length)); setPayersSaved(true); }}>{t('Save')}</button>{payersSaved && <span className="ok-s">{t('Saved')}</span>}</div></section>
+      <section className="card"><div className="card-h"><h2>{t('Branches')}</h2></div>
+        <p className="muted">{t('Branches let you keep separate lists per clinic location. Appointments, invoices and stock moves record the branch they were made in, and the switcher in the top bar filters the lists.')}</p>
+        <table className="tbl"><thead><tr><th>{t('Branch name')}</th><th>{t('Address')}</th><th>{t('Phone')}</th><th /></tr></thead><tbody>
+          {branches.map((b, i) => (
+            <tr key={b.id}>
+              <td><input value={b.name} onChange={(e) => setBranches(branches.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} /></td>
+              <td><input value={b.address || ''} onChange={(e) => setBranches(branches.map((x, j) => (j === i ? { ...x, address: e.target.value } : x)))} /></td>
+              <td><input value={b.phone || ''} onChange={(e) => setBranches(branches.map((x, j) => (j === i ? { ...x, phone: e.target.value } : x)))} dir="ltr" /></td>
+              <td className="actions"><button className="x" onClick={() => setBranches(branches.filter((_, j) => j !== i))}><Icon name="x" size={14} /></button></td>
+            </tr>))}
+        </tbody></table>
+        <div className="row-gap"><button className="btn" onClick={() => setBranches([...branches, { id: uid('br'), name: '', address: '', phone: '' }])}>{t('Add branch')}</button>
+          <button className="btn primary" onClick={async () => { await patchSettings({ branches: branches.filter((b) => b.name.trim()) }); log('branches changed', 'settings', String(branches.length)); setBranchesSaved(true); }}>{t('Save')}</button>{branchesSaved && <span className="ok-s">{t('Saved')}</span>}</div></section>
       <section className="card"><div className="card-h"><h2>{t('Your data')}</h2></div>
         <p className="muted">{t('All data lives in this browser only. Export a backup, or reset the demo to its original synthetic data.')}</p>
         <div className="row-gap"><button className="btn" onClick={exportJSON}>{t('Export backup (JSON)')}</button>

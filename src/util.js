@@ -137,3 +137,6 @@ export function downloadCSV(name, rows) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
+
+// Branch filter: an empty branch means "all branches".
+export const inBranch = (rec, branch) => !branch || (rec && (rec.branchId || '')) === branch;

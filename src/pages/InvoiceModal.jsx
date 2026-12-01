@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { useData, save, softDelete, can, log } from '../store.js';
+import { useData, save, softDelete, can, log, activeBranch } from '../store.js';
 import { useT } from '../i18n.jsx';
 import { Modal, Icon, Badge, Field } from '../ui.jsx';
 import { InvoicePrint } from './Print.jsx';
 import { invoiceTotals, makePlan, uid, today } from '../util.js';
 import { SERVICES } from '../seed.js';
+import { split } from '../insurance.js';
 
 let counter = 0;
 export function nextInvoiceNo(list) {
@@ -13,11 +14,12 @@ export function nextInvoiceNo(list) {
 }
 
 export default function InvoiceModal({ invoiceId, patientId, onClose }) {
-  const d = useData(); const { t, date, money, lang } = useT();
+  const d = useData(); const { t, date, money, lang, pick } = useT();
   const existing = d.invoices.find((i) => i.id === invoiceId);
-  const [draft, setDraft] = useState(() => existing || { id: uid('i'), no: nextInvoiceNo(d.invoices), patientId: patientId || '', date: today(), items: [{ desc: SERVICES.consult.en, qty: 1, price: 300 }], discount: 0, payments: [], plan: null, isNew: true });
+  const [draft, setDraft] = useState(() => existing || { id: uid('i'), no: nextInvoiceNo(d.invoices), patientId: patientId || '', date: today(), items: [{ desc: SERVICES.consult.en, qty: 1, price: 300 }], discount: 0, payments: [], plan: null, payerId: '', branchId: activeBranch(), isNew: true });
   const inv = existing || draft; const edit = can('billing.edit');
   const patient = d.patients.find((p) => p.id === inv.patientId); const tot = invoiceTotals(inv);
+  const payer = (d.settings?.payers || []).find((p) => p.id === inv.payerId) || null;
   const [pay, setPay] = useState({ amount: '', method: 'cash' }); const [plan, setPlan] = useState({ n: 3, start: today() });
   const [err, setErr] = useState('');
   const persist = async (next) => { const { isNew, ...rec } = next; if (!existing) setDraft({ ...next, isNew: false }); await save('invoices', rec); };
@@ -64,6 +66,7 @@ export default function InvoiceModal({ invoiceId, patientId, onClose }) {
           )}
         </Field>
         <Field label={t('Date')}><input type="date" value={inv.date} disabled={!!existing} onChange={(e) => setDraft({ ...draft, date: e.target.value })} /></Field>
+        <Field label={t('Payer')}><select value={inv.payerId || ''} onChange={(e) => setDraftOrSave({ ...inv, payerId: e.target.value })}><option value="">{t('No insurance')}</option>{(d.settings?.payers || []).map((p) => <option key={p.id} value={p.id}>{pick(p, 'name')} ({p.coverage}%)</option>)}</select></Field>
       </div>
       <table className="tbl inv"><thead><tr><th>{t('Description')}</th><th style={{ width: 70 }}>{t('Qty')}</th><th style={{ width: 110 }}>{t('Price')}</th><th style={{ width: 110 }}>{t('Amount')}</th><th /></tr></thead>
         <tbody>{inv.items.map((i, k) => (
@@ -85,6 +88,10 @@ export default function InvoiceModal({ invoiceId, patientId, onClose }) {
         <div className="big"><span>{t('Total')}</span><b>{money(tot.total)}</b></div>
         <div><span>{t('Paid')}</span><b>{money(tot.paid)}</b></div>
         <div className="big"><span>{t('Balance due')}</span><b>{money(tot.due)}</b> <Badge status={tot.status} /></div>
+        {inv.payerId && payer && (() => { const sp = split(tot.total, payer); return (<>
+          <div><span>{t('Insurer share')} · {pick(payer, 'name')}</span><b>{money(sp.insurer)}</b></div>
+          <div><span>{t('Patient share')}</span><b>{money(sp.patient)}</b></div>
+        </>); })()}
       </div>
       {existing && (
         <>

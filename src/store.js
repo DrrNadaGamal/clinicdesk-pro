@@ -7,7 +7,8 @@ import { stamp, readCloud, writeCloud, deviceId, pendingChanges, mergeIncoming, 
 const DB_NAME = 'clinicdesk-pro';
 export const STORES = ['patients', 'doctors', 'appointments', 'visits', 'invoices', 'expenses', 'attachments', 'dental', 'procedures', 'vascular', 'vaccinations', 'growth', 'activity', 'outbox', 'waLeads', 'labOrders', 'stock', 'stockMoves', 'settings'];
 let db = null;
-let state = { ready: false, session: null };
+const savedBranch = typeof localStorage !== 'undefined' ? localStorage.getItem('cdp-branch') || '' : '';
+let state = { ready: false, session: null, branch: savedBranch };
 const subs = new Set();
 const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('clinicdesk-pro') : null;
 
@@ -15,6 +16,13 @@ const emit = () => { state = { ...state }; subs.forEach((f) => f()); };
 export const getState = () => state;
 export const subscribe = (f) => { subs.add(f); return () => subs.delete(f); };
 export const useData = () => useSyncExternalStore(subscribe, getState);
+// ---- branches ----
+// The active branch is a view filter kept per browser, not per account.
+export function setBranch(id) {
+  if (id) localStorage.setItem('cdp-branch', id); else localStorage.removeItem('cdp-branch');
+  state = { ...state, branch: id || '' }; emit();
+}
+export const activeBranch = () => state.branch || '';
 
 function openDB() {
   return new Promise((res, rej) => {
@@ -75,6 +83,8 @@ export async function save(store, rec, opts = {}) {
   markDirty(store, r.id); scheduleSync();
   return r;
 }
+// Settings is one record; patch it from the latest copy so two quick saves don't clobber each other.
+export async function patchSettings(patch) { return save('settings', { ...(state.settings || {}), ...patch }); }
 export async function bulk(store, recs) {
   await new Promise((res, rej) => { const t = db.transaction(store, 'readwrite'); const o = t.objectStore(store); recs.forEach((r) => o.put(r)); t.oncomplete = res; t.onerror = () => rej(t.error); });
 }

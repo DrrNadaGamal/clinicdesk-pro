@@ -258,3 +258,6 @@ html[dir=rtl] .wa-bub.bot{border-bottom-left-radius:12px;border-bottom-right-rad
 .portal-visit { border-top: 1px solid var(--line, #dfe3e8); padding: 10px 0; display: grid; gap: 4px; }
 .portal-visit:first-of-type { border-top: 0; }
 .public .card { margin-bottom: 14px; }
+
+/* RTL: notes and footers align to the start edge, never justified */
+.pub-main p.tiny, .pub-main p.muted, .public .card p { text-align: start; hyphens: none; }

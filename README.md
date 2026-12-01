@@ -121,3 +121,11 @@ MIT
 - Schedule changes are real: working days, hours and time off feed the patient booking page and the WhatsApp booking chat, so a doctor on leave cannot be booked. Existing appointments are never moved or cancelled; the app warns how many fall outside a new schedule or leave.
 - Commission base: money actually collected in the month on invoices that belong to the doctor's appointments, with VAT taken out in proportion. Invoices made without an appointment are shown separately and not shared out. Commission rates (35 to 45 percent) are demo values to be replaced per doctor.
 - Limits: not payroll (no tax, insurance, advances or deductions), one rate per doctor, no per-service rates, no staff shifts other than doctors. Receptionist and accountant schedules are not modelled.
+
+## What v3.7 adds (insurance claims and branches)
+
+- **Insurance payers** in Settings: name, coverage percentage and a note, for the insurers the clinic deals with. The percentage is a default; each invoice can use it or not.
+- **Split invoices:** pick a payer on an invoice and the totals show what the insurer covers and what the patient pays. VAT is calculated once on the whole invoice, then split.
+- **Claims** (`#/claims`): one claim per invoice, with status (not sent yet, sent, approved, rejected, paid by the insurer), the insurer's reference, the approved amount and a rejection reason. The claim sheet prints on A4 with the clinic's details and can be saved as PDF.
+- **Branches** in Settings: name, address and phone per location, a switcher in the top bar, and the branch recorded on new appointments and invoices. The switcher filters the appointments list, the invoice list and the claims list. The Accounts page shows a totals table per branch that is not affected by the switcher.
+- Limits: nothing is transmitted to any insurer and no payer API is connected. A claim is a record the clinic keeps and sends by hand. Coverage is one percentage per payer (no per-service or per-patient limits, no co-pay tables, no approvals workflow). Branch filtering covers appointments, invoices and claims; the dashboard figures stay clinic-wide, and records made before a branch existed only appear under "All branches".
