@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { useData, save, log } from '../store.js';
+import { useData, save, log, can } from '../store.js';
 import { useT } from '../i18n.jsx';
 import { Modal, Icon, Badge, Empty, Field } from '../ui.jsx';
-import { today, addDays, uid, downloadCSV } from '../util.js';
+import { today, addDays, uid, downloadCSV, invoiceTotals } from '../util.js';
+import { pharmacyLines, billFor, changeFor, BILL_MODES } from '../charges.js';
+import { nextInvoiceNo } from './InvoiceModal.jsx';
+import { ReceiptPrint } from './Print.jsx';
 
 const stateOf = (i) => (i.exp < today() ? 'expired' : i.qty <= i.min ? 'lowstock' : i.exp <= addDays(today(), 60) ? 'expiring' : 'instock');
 const LABEL = { expired: 'Expired', lowstock: 'Low stock', expiring: 'Expires soon', instock: 'In stock' };
@@ -31,20 +34,34 @@ function ItemModal({ item, onClose }) {
   );
 }
 
-function MoveModal({ item, kind, onClose }) {
-  const d = useData(); const { t, lang } = useT(); const out = kind === 'out';
+function MoveModal({ item, kind, onClose, onBilled }) {
+  const d = useData(); const { t, lang, money } = useT(); const out = kind === 'out';
   const [qty, setQty] = useState(1); const [q, setQ] = useState(''); const [pid, setPid] = useState(''); const [exp, setExp] = useState(''); const [err, setErr] = useState('');
+  const [mode, setMode] = useState('bill'); const [method, setMethod] = useState('cash'); const [received, setReceived] = useState('');
+  const bill = can('billing.edit');
   const matches = q.length > 1 ? d.patients.filter((p) => !p.deleted && p.name.toLowerCase().includes(q.toLowerCase())).slice(0, 4) : [];
   const chosen = d.patients.find((p) => p.id === pid);
+  const lines = out && chosen && bill && mode !== 'none' ? pharmacyLines({ item, qty: Math.max(1, Math.floor(Number(qty) || 1)), lang }) : [];
+  const tot = invoiceTotals({ items: lines, discount: 0, payments: [] });
+  const paid = mode === 'now' ? Math.max(0, Number(received === '' ? tot.total : received) || 0) : 0;
   const submit = async () => {
     const n = Math.floor(Number(qty));
     if (!(n > 0)) return setErr(t('Enter a quantity above zero.'));
     const fresh = d.stock.find((x) => x.id === item.id);
     if (out && fresh.exp < today()) return setErr(t('This item is expired and cannot be dispensed.'));
     if (out && n > fresh.qty) return setErr(t('Only {n} left in stock.', { n: fresh.qty }));
+    if (mode === 'now' && paid > tot.total + 0.009) return setErr(t('The amount received is more than the total.'));
+    const moveId = uid('sm');
     await save('stock', { ...fresh, qty: fresh.qty + (out ? -n : n), ...(!out && exp ? { exp } : {}) }, { pub: true });
-    await save('stockMoves', { id: uid('sm'), itemId: item.id, type: kind, qty: n, date: today(), ts: Date.now(), patientId: out && pid ? pid : null, by: d.session?.name }, { pub: true });
-    log(out ? 'stock dispensed' : 'stock received', 'stock', `${item.name} x${n}`); onClose();
+    await save('stockMoves', { id: moveId, itemId: item.id, type: kind, qty: n, date: today(), ts: Date.now(), patientId: out && pid ? pid : null, by: d.session?.name }, { pub: true });
+    log(out ? 'stock dispensed' : 'stock received', 'stock', `${item.name} x${n}`);
+    if (lines.length) {
+      const inv = { id: uid('i'), no: nextInvoiceNo(d.invoices), date: today(), ...billFor({ source: 'pharmacy', patientId: pid, items: lines, mode, method, received: paid, ref: moveId, today: today(), uid }) };
+      await save('invoices', inv);
+      log('dispensed and billed', 'invoice', `${inv.no} ${chosen?.name || ''}`);
+      onBilled && onBilled({ invoice: inv, patient: chosen });
+    }
+    onClose();
   };
   return (
     <Modal title={`${out ? t('Dispense') : t('Receive stock')} · ${lang === 'ar' && item.nameAr ? item.nameAr : item.name}`} onClose={onClose} foot={<><button className="btn" onClick={onClose}>{t('Cancel')}</button><button className="btn primary" onClick={submit}>{out ? t('Dispense') : t('Receive')}</button></>}>
@@ -53,6 +70,34 @@ function MoveModal({ item, kind, onClose }) {
       {out && (chosen ? <div className="summary"><b>{chosen.name}</b> <button className="btn sm" onClick={() => { setPid(''); setQ(''); }}>{t('Change')}</button></div> : <>
         <input className="search" placeholder={t('Patient (optional): search by name')} value={q} onChange={(e) => setQ(e.target.value)} />
         {matches.length > 0 && <ul className="pick-list">{matches.map((p) => <li key={p.id} onClick={() => setPid(p.id)}><b>{p.name}</b> <span className="muted">{p.fileNo}</span></li>)}</ul>}</>)}
+      {out && bill && chosen && (
+        <>
+          <Field label={t('Billing')}>
+            <div className="chips">{BILL_MODES.map((m) => <button key={m} className={`chip ${mode === m ? 'on' : ''}`} onClick={() => setMode(m)}>{t({ bill: 'Add to bill (unpaid)', now: 'Collect now', none: 'No bill' }[m])}</button>)}</div>
+          </Field>
+          {mode !== 'none' && (
+            <>
+              <div className="charge-sum">
+                <div><span>{t('Subtotal')}</span><b>{money(tot.sub)}</b></div>
+                <div><span>{t('VAT 14%')}</span><b>{money(tot.vat)}</b></div>
+                <div className="big"><span>{t('Total')}</span><b>{money(tot.total)}</b></div>
+              </div>
+              {mode === 'now' && (
+                <>
+                  <Field label={t('Payment method')}><div className="chips">{['cash', 'card', 'wallet'].map((m) => <button key={m} className={`chip ${method === m ? 'on' : ''}`} onClick={() => setMethod(m)}>{t({ cash: 'Cash', card: 'Card', wallet: 'Wallet' }[m])}</button>)}</div></Field>
+                  <div className="form-grid">
+                    <Field label={t('Amount received')}><input type="number" min="0" value={received === '' ? tot.total : received} onChange={(e) => setReceived(e.target.value)} dir="ltr" /></Field>
+                    <Field label={t('Change')}><input value={money(changeFor(paid, tot.total))} readOnly dir="ltr" /></Field>
+                  </div>
+                </>
+              )}
+              <p className="tiny muted">{t('The item goes on the patient’s bill as an invoice in Accounts.')}</p>
+            </>
+          )}
+        </>
+      )}
+      {out && bill && !chosen && <p className="tiny muted">{t('No patient chosen, so nothing is billed.')}</p>}
+      {out && !bill && <p className="tiny muted">{t('Your role cannot record charges.')}</p>}
       {!out && <Field label={t('New expiry date (optional)')}><input type="date" value={exp} onChange={(e) => setExp(e.target.value)} /></Field>}
       {!out && <p className="tiny muted">{t('One expiry date per item: the app does not track separate batches.')}</p>}
       {err && <p className="err">{err}</p>}
@@ -61,7 +106,7 @@ function MoveModal({ item, kind, onClose }) {
 }
 
 export default function Pharmacy() {
-  const d = useData(); const { t, lang, date, money } = useT(); const [q, setQ] = useState(''); const [edit, setEdit] = useState(null); const [move, setMove] = useState(null);
+  const d = useData(); const { t, lang, date, money } = useT(); const [q, setQ] = useState(''); const [edit, setEdit] = useState(null); const [move, setMove] = useState(null); const [receipt, setReceipt] = useState(null);
   const items = [...(d.stock || [])].filter((i) => !i.deleted).sort((a, b) => a.name.localeCompare(b.name));
   const shown = items.filter((i) => !q || (i.name + ' ' + (i.nameAr || '')).toLowerCase().includes(q.toLowerCase()));
   const st = items.map((i) => ({ i, s: stateOf(i) }));
@@ -91,11 +136,16 @@ export default function Pharmacy() {
           </tbody></table></div>)}
       </section>
       <section className="card"><div className="card-h"><h2>{t('Recent movements')}</h2></div>
-        {moves.length === 0 ? <Empty>{t('Nothing yet.')}</Empty> : <ul className="hist">{moves.map((m) => { const it = d.stock.find((x) => x.id === m.itemId); const p = d.patients.find((x) => x.id === m.patientId); return <li key={m.id}><b>{m.type === 'out' ? '−' : '+'}{dash(m.qty)}</b> {it ? nm(it) : '-'}{p ? ` · ${p.name}` : ''} <small>{date(m.date)}</small></li>; })}</ul>}
+        {moves.length === 0 ? <Empty>{t('Nothing yet.')}</Empty> : <ul className="hist">{moves.map((m) => { const it = d.stock.find((x) => x.id === m.itemId); const p = d.patients.find((x) => x.id === m.patientId); const inv = d.invoices.find((i) => i.ref === m.id); return <li key={m.id}><b>{m.type === 'out' ? '−' : '+'}{dash(m.qty)}</b> {it ? nm(it) : '-'}{p ? ` · ${p.name}` : ''} {inv ? <span className="tag">{inv.no}</span> : null} <small>{date(m.date)}</small></li>; })}</ul>}
       </section>
-      <div className="infobox">{t('Honest note: this is a simple stock book for one clinic. It does not track batches, suppliers or purchase prices, and it does not add dispensed items to a patient invoice.')}</div>
+      <div className="infobox">{t('Honest note: this is a simple stock book for one clinic. Dispensing can put the item on the patient’s bill or collect the money at the counter. It does not track batches, suppliers or purchase prices.')}</div>
       {edit && <ItemModal item={edit.id ? edit : null} onClose={() => setEdit(null)} />}
-      {move && <MoveModal item={move.i} kind={move.kind} onClose={() => setMove(null)} />}
+      {move && <MoveModal item={move.i} kind={move.kind} onClose={() => setMove(null)} onBilled={setReceipt} />}
+      {receipt && (
+        <Modal title={t('Receipt')} onClose={() => setReceipt(null)} wide foot={<><button className="btn" onClick={() => setReceipt(null)}>{t('Close')}</button><button className="btn primary" onClick={() => window.print()}><Icon name="print" size={16} /> {t('Print / save as PDF')}</button></>}>
+          <ReceiptPrint invoice={receipt.invoice} patient={receipt.patient} clinic={d.settings.clinic} doctor={d.doctors.find((x) => x.id === receipt.invoice.doctorId)} />
+        </Modal>
+      )}
     </>
   );
 }

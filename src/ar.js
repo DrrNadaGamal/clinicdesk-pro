@@ -237,6 +237,14 @@ export const AR = {
   '{time} on {day} is free. What is your full name?': '{time} يوم {day} فاضي. اسمك الكامل؟',
   'Nice to meet you, {name}. Which of the times above suits you?': 'أهلاً يا {name}. تحب أنهي ميعاد من اللي فوق؟',
   'Nice to meet you, {name}. Let us continue.': 'أهلاً يا {name}. نكمل.',
+  'Add to bill (unpaid)': 'أضف على حساب المريض (غير مدفوع)',
+  'Collect now': 'تحصيل الآن',
+  'No bill': 'بدون فاتورة',
+  'The item goes on the patient’s bill as an invoice in Accounts.': 'يُضاف الصنف إلى حساب المريض كفاتورة في شاشة الحسابات.',
+  'No patient chosen, so nothing is billed.': 'لم يُختَر مريض، فلا تُنشأ فاتورة.',
+  'The tests go on an invoice at the prices above, and it shows in Accounts like any other.': 'تُضاف التحاليل إلى فاتورة بالأسعار الموضحة، وتظهر في الحسابات مثل أي فاتورة أخرى.',
+  'Honest note: this is a simple stock book for one clinic. Dispensing can put the item on the patient’s bill or collect the money at the counter. It does not track batches, suppliers or purchase prices.': 'ملاحظة: هذا دفتر مخزون بسيط لعيادة واحدة. الصرف يمكن أن يضيف الصنف إلى حساب المريض أو يحصّل المبلغ من الكاشير، لكنه لا يتتبع التشغيلات ولا الموردين ولا أسعار الشراء.',
+  'Honest note: this tracks orders and results typed in by staff. It is not connected to a lab analyzer or an outside lab, and the flags use typical adult ranges. An order can put its tests on an invoice at the catalogue price.': 'ملاحظة: هذا يتتبع الطلبات والنتائج التي يدخلها الفريق، وهو غير متصل بجهاز معمل أو معمل خارجي، والتنبيهات تستخدم قيمًا نموذجية للبالغين. ويمكن للطلب أن يضيف تحاليله إلى فاتورة بسعر الكتالوج.',
 };
 Object.assign(AR, {
   'No booking found with this reference.': 'مفيش حجز بالرقم ده.', 'This booking is for another day.': 'الحجز ده في يوم تاني.', 'Confirm this booking first, then check the patient in.': 'أكّد الحجز الأول وبعدين سجّل وصول المريض.', 'Already handled.': 'اتعامل معاه قبل كده.', 'Checked in': 'تم تسجيل الوصول',

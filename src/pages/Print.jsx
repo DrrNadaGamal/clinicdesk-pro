@@ -83,8 +83,10 @@ export function ReceiptPrint({ invoice, patient, clinic, doctor }) {
       <div className="totals">
         <div><span>{t('Subtotal')}</span><b>{money(tot.sub)}</b></div>
         <div><span>{t('VAT 14%')}</span><b>{money(tot.vat)}</b></div>
-        <div className="big"><span>{t('Total')}</span><b>{money(tot.total)}</b></div>
-        <div><span>{t('Paid')} · {t(method === 'card' ? 'Card' : method === 'wallet' ? 'Wallet' : 'Cash')}</span><b>{money(tot.paid)}</b></div>
+        <div><span>{t('Total')}</span><b>{money(tot.total)}</b></div>
+        {tot.paid > 0
+          ? <div><span>{t('Paid')} · {t(method === 'card' ? 'Card' : method === 'wallet' ? 'Wallet' : 'Cash')}</span><b>{money(tot.paid)}</b></div>
+          : <div><span>{t('Status')}</span><b>{t('Unpaid')}</b></div>}
         {tot.due > 0 && <div className="big"><span>{t('Balance due')}</span><b>{money(tot.due)}</b></div>}
       </div>
       <Footer clinic={clinic} />

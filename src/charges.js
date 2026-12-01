@@ -2,6 +2,7 @@
 // turned into invoice lines and a payment in one action. Pure helpers, unit-tested.
 import { SERVICES } from './seed.js';
 import { LAB_TESTS } from './labdata.js';
+import { invoiceTotals } from './util.js';
 
 export const PROCEDURES = [
   { id: 'us_abd', en: 'Abdominal ultrasound', ar: 'سونار على البطن', price: 450 },
@@ -50,3 +51,36 @@ export function chargeErrors({ patientId, name, qty, price, received, total }) {
 
 // Change handed back, to the piastre.
 export const changeFor = (received, total) => Math.round(Math.max(0, (Number(received) || 0) - (Number(total) || 0)) * 100) / 100;
+
+// ---- bills from the pharmacy counter and the lab desk ----
+
+// The invoice line a dispensed stock item produces, at its selling price.
+export function pharmacyLines({ item, qty = 1, lang = 'en' }) {
+  if (!item) return [];
+  const name = lang === 'ar' && item.nameAr ? item.nameAr : item.name;
+  return chargeItems({ name, qty, price: item.price });
+}
+
+// The invoice lines the tests on a lab order produce, at the prices in the lab catalog.
+export function labLines({ testIds = [], lang = 'en' }) {
+  return (testIds || [])
+    .map((id) => findItem('lab', id, lang))
+    .filter(Boolean)
+    .map((x) => ({ desc: x.name, qty: 1, price: x.price }));
+}
+
+// How the counter settles it: bill the patient and leave it unpaid, take the money now, or no bill at all.
+export const BILL_MODES = ['bill', 'now', 'none'];
+
+// The invoice a dispense or a lab order creates. Nothing is recorded as paid unless money was handed over.
+export function billFor({ source, patientId, items, doctorId, mode = 'bill', method = 'cash', received = 0, ref = null, today = '', uid = () => '' }) {
+  const lines = (items || []).filter((i) => i && i.desc);
+  if (mode === 'none' || !lines.length) return null;
+  const total = invoiceTotals({ items: lines, discount: 0, payments: [] }).total;
+  const paid = mode === 'now' ? Math.round(Math.min(Math.max(Number(received) || 0, 0), total) * 100) / 100 : 0;
+  return {
+    source, patientId, items: lines, discount: 0,
+    payments: paid > 0 ? [{ id: uid('y'), date: today, amount: paid, method }] : [],
+    plan: null, doctorId: doctorId || undefined, ref: ref || undefined,
+  };
+}

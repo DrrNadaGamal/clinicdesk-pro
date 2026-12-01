@@ -57,7 +57,7 @@ export default function Charges() {
       plan: null, source: 'charge', doctorId: doctorId || undefined,
     };
     await save('invoices', inv);
-    if (kind === 'lab') await save('labOrders', { id: uid('lo'), patientId: pid, doctorId: doctorId || d.doctors[0].id, tests: [itemId], date: today(), status: 'ordered', note: '', results: {} });
+    if (kind === 'lab') await save('labOrders', { id: uid('lo'), patientId: pid, doctorId: doctorId || d.doctors[0].id, tests: [itemId], date: today(), status: 'ordered', note: '', results: {}, invoiceId: inv.id });
     log('charge collected', 'invoice', `${inv.no} ${paid}`);
     setReceipt({ invoice: inv, patient });
     setItemId(''); setPrice(''); setQty(1); setReceived(''); setErrs([]);
