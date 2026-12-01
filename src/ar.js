@@ -293,4 +293,7 @@ Object.assign(AR, {
   'Every charge here is an invoice in Accounts, so it shows up in the daily close and the profit report without extra work.': 'كل رسوم هنا بتتسجل فاتورة في الحسابات، فبتظهر في تقفيل اليوم وتقرير الأرباح من غير شغل زيادة.',
   'The quantity has to be at least one.': 'الكمية لازم تكون واحد على الأقل.', 'The price cannot be negative.': 'السعر ما ينفعش يكون بالسالب.',
   'The amount received cannot be negative.': 'المبلغ المستلم ما ينفعش يكون بالسالب.', 'The amount received is more than the total.': 'المبلغ المستلم أكبر من الإجمالي.', 'Pick what you are charging for.': 'اختاري البند اللي هتحصّلي عليه.',
+  'National ID': 'الرقم القومي', 'Search by name, phone, file, national ID or diagnosis': 'دوّري بالاسم أو التليفون أو رقم الملف أو الرقم القومي أو التشخيص', 'How the patient arrived': 'جه إزاي', 'Walk-in': 'حضر بنفسه', 'Referral': 'تحويل', 'Online booking': 'حجز أونلاين', 'Insurance': 'تأمين',
+  'Book the first appointment now': 'احجزي أول موعد دلوقتي', 'Time': 'الميعاد', 'Pick a time': 'اختاري ميعاد', 'No free time that day': 'مفيش مواعيد فاضية اليوم ده',
+  'The national ID has to be 14 digits, or left empty.': 'الرقم القومي لازم ١٤ رقم، أو تسيبيه فاضي.', 'Pick a time for the first appointment, or turn the booking off.': 'اختاري ميعاد لأول زيارة، أو اقفلي خيار الحجز.',
 });

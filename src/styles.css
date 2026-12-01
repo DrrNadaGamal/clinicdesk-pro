@@ -234,3 +234,4 @@ html[dir=rtl] .wa-bub.bot{border-bottom-left-radius:12px;border-bottom-right-rad
 .receipt .rc-title{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:8px}
 .receipt .rc-title span{letter-spacing:.08em;text-transform:uppercase;font-size:.78rem;color:var(--muted)}
 @media(max-width:640px){.charge-sum{gap:10px;justify-content:space-between}}
+.check-row{display:flex;gap:8px;align-items:center;font-weight:600;margin:14px 0 8px;font-size:.9rem}

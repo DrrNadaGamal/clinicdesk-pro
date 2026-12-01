@@ -197,7 +197,7 @@ export async function seed({ save, putBlob, bulk }) {
     visits.push({ id: 'vs6' + i, patientId: 'p6', doctorId: 'd4', date: addDays(T, off), complaint: i === 0 ? 'Leg pain when walking' : 'Vascular follow-up', diagnosis: 'Peripheral arterial disease', notes: i < 2 ? 'Claudication on exertion; ABI measured.' : 'Post-stent follow-up; walking distance improved.', exam: { template: 'vascular', vitals: { sys: 138, dia: 78, pulse: 72 }, f: { 'Peripheral pulses': i < 2 ? 'a' : 'n', Ulcers: 'n', Oedema: 'n', 'Varicose veins': 'n', 'Capillary refill': i < 2 ? 'a' : 'n' }, note: '' }, measurements: ms, rx: [{ name: 'Cilostazol 100mg', dose: '1 tab', freq: 'twice daily', days: 30 }] });
   });
   // a spine case, so the neurological examination template has something real to show (fake data)
-  patients.push({ id: 'p50', fileNo: 'CD-1050', name: 'Hala Samir', birth: `${new Date().getFullYear() - 41}-04-09`, sex: 'F', phone: '+20 12 0000 5050', allergies: '', createdAt: Date.now() - 40 * 86400000 });
+  patients.push({ id: 'p50', fileNo: 'CD-1050', name: 'Hala Samir', nationalId: '28504192234556', birth: `${new Date().getFullYear() - 41}-04-09`, sex: 'F', phone: '+20 12 0000 5050', allergies: '', createdAt: Date.now() - 40 * 86400000 });
   visits.push({ id: 'vs7a', patientId: 'p50', doctorId: 'd5', date: addDays(T, -9), complaint: 'Low back pain shooting down the right leg', diagnosis: 'Lumbar disc prolapse', notes: 'Straight-leg raise positive on the right. MRI requested.', advice: 'Avoid lifting; start the exercises shown.',
     exam: { template: 'neuro', vitals: { sys: 125, dia: 78, pulse: 76, gcs: 15 }, f: { Consciousness: 'n', 'Cranial nerves': 'n', 'Muscle power': 'a', Reflexes: 'a', Sensation: 'a', Gait: 'a' }, note: 'Power 4/5 right ankle dorsiflexion, reduced right L5 sensation, right ankle reflex diminished.' },
     measurements: [{ name: 'Blood pressure (systolic)', value: 125, unit: 'mmHg' }], rx: [{ name: 'Pregabalin 75mg', dose: '1 cap', freq: 'at night', days: 30 }, { name: 'Diclofenac 50mg', dose: '1 tab', freq: 'twice daily', days: 7 }] });
@@ -206,6 +206,8 @@ export async function seed({ save, putBlob, bulk }) {
     { id: 'pr61', patientId: 'p6', doctorId: 'd4', date: addDays(T, -95), type: 'diagnostic_cath', status: 'completed', access: 'femoral_r', vessel: 'iliac_r', stenosis: 80, contrastMl: 120, creatinine: 1.3, egfr: 58, anticoag: 'Aspirin', hematoma: 'none', pulses: 'reduced', nextVisit: addDays(T, -80), notes: 'Short focal lesion in the right common iliac.' },
     { id: 'pr62', patientId: 'p6', doctorId: 'd4', date: addDays(T, -75), type: 'stent', status: 'completed', access: 'femoral_r', vessel: 'iliac_r', stenosis: 80, contrastMl: 90, creatinine: 1.4, egfr: 55, anticoag: 'Aspirin + Clopidogrel', hematoma: 'small', pulses: 'present', nextVisit: addDays(T, 16), notes: 'Stent deployed, good distal flow. Small puncture-site hematoma, observed.' },
   ]);
+  // synthetic national IDs for the named demo patients (14 digits, made up for the demo)
+  ['29801011234567', '29505129876543', '29111015566778', '29903214455667', '28807073344556', '28502182233445'].forEach((nidv, i) => { if (patients[i]) patients[i].nationalId = nidv; });
   patients[0].allergies = 'Peanuts';
   await bulk('patients', patients.map(({ child, ...rest }) => rest));
   await bulk('appointments', appts); await bulk('visits', visits); await bulk('invoices', invoices);

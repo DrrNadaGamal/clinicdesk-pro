@@ -54,6 +54,8 @@ export const timeToMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 export const minToTime = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 export const onLeave = (doc, key) => (doc.off || []).find((o) => key >= o.from && key <= o.to);
 export function isWorkingDay(doc, key) { return (doc.days || [6, 0, 1, 2, 3, 4]).includes(new Date(key + 'T12:00:00').getDay()) && !onLeave(doc, key); }
+// Egyptian national ID: 14 digits. Optional on a patient record, but never a partial number.
+export const isNationalId = (v) => { const x = String(v || '').trim(); return x === '' || /^\d{14}$/.test(x); };
 export function allSlots(doc) {
   const out = []; for (let m = timeToMin(doc.start); m + doc.slot <= timeToMin(doc.end); m += doc.slot) out.push(minToTime(m));
   return out;
