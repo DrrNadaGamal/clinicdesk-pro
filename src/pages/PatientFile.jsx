@@ -11,6 +11,7 @@ import FilesTab from './FilesTab.jsx';
 import InvoiceModal from './InvoiceModal.jsx';
 import { PrescriptionModal } from './Print.jsx';
 import { ageOf, invoiceTotals, measurementSeries, today, uid, waLink } from '../util.js';
+import { TEMPLATES, templateById, templateForSpecialty, emptyExam, vitalsFor, cleanExam, examToMeasurements, examSummary } from '../exam.js';
 import { ageInMonths } from '../growth.js';
 
 const MEASURES = ['Blood pressure (systolic)', 'Blood pressure (diastolic)', 'Fasting blood sugar', 'Random blood sugar', 'Visual acuity (right)', 'Visual acuity (left)', 'Heart rate', 'Temperature', 'Oxygen saturation', 'ABI (right)', 'ABI (left)', 'Creatinine', 'eGFR'];
@@ -19,16 +20,27 @@ const DRUGS = ['Amoxicillin 250mg', 'Amoxicillin/Clavulanate 625mg', 'Paracetamo
 
 function VisitForm({ patient, visit, onClose }) {
   const d = useData(); const { t, pick } = useT();
-  const myDoc = d.doctors.find((x) => x.id === d.session.doctorId)?.id || d.doctors[0].id;
-  const [v, setV] = useState(visit ? { measurements: [], ...visit } : { patientId: patient.id, doctorId: myDoc, date: today(), complaint: '', diagnosis: '', notes: '', advice: '', weight: '', height: '', rx: [], measurements: [] });
+  const lastSeen = d.visits.filter((x) => x.patientId === patient.id && !x.deleted).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const myDoc = d.doctors.find((x) => x.id === d.session.doctorId)?.id || lastSeen?.doctorId || d.doctors[0].id;
+  const specialtyOf = (id) => d.doctors.find((x) => x.id === id)?.specialty;
+  const [v, setV] = useState(visit
+    ? { measurements: [], ...visit, exam: visit.exam || emptyExam(templateForSpecialty(specialtyOf(visit.doctorId))) }
+    : { patientId: patient.id, doctorId: myDoc, date: today(), complaint: '', diagnosis: '', notes: '', advice: '', weight: '', height: '', rx: [], measurements: [], exam: emptyExam(templateForSpecialty(specialtyOf(myDoc))) });
   const [err, setErr] = useState('');
+  const exam = v.exam || emptyExam();
+  const setExam = (patch) => setV({ ...v, exam: { ...exam, ...patch } });
+  const setVital = (key, val) => setExam({ vitals: { ...exam.vitals, [key]: val } });
+  const toggleFinding = (field, state) => setExam({ f: { ...exam.f, [field]: exam.f?.[field] === state ? undefined : state } });
   const CLASS = { penicillin: /amoxi|ampicillin|penicillin|clavulan|augmentin/i, sulfa: /sulfa|trimethoprim|co-trimoxazole/i, aspirin: /aspirin|ibuprofen|diclofenac|naproxen/i };
   const clash = (v.rx || []).find((r) => Object.entries(CLASS).some(([k, re]) => (patient.allergies || '').toLowerCase().includes(k) && re.test(r.name)));
   const setRx = (i, k, val) => setV({ ...v, rx: v.rx.map((r, j) => (j === i ? { ...r, [k]: val } : r)) });
   const setM = (i, k, val) => setV({ ...v, measurements: v.measurements.map((m, j) => (j === i ? { ...m, [k]: val } : m)) });
   const submit = async () => {
     if (!v.complaint.trim() && !v.diagnosis.trim()) return setErr(t('Enter a complaint or a diagnosis.'));
-    const rec = await save('visits', { ...v, id: v.id || uid('v'), rx: v.rx.filter((r) => r.name.trim()), measurements: v.measurements.filter((m) => m.name.trim() && m.value !== '' && isFinite(Number(m.value))).map((m) => ({ ...m, value: Number(m.value) })) });
+    const examOut = cleanExam(v.exam);
+    const typed = v.measurements.filter((m) => m.name.trim() && m.value !== '' && isFinite(Number(m.value))).map((m) => ({ ...m, value: Number(m.value) }));
+    const fromExam = examToMeasurements(examOut || {});
+    const rec = await save('visits', { ...v, id: v.id || uid('v'), exam: examOut || undefined, rx: v.rx.filter((r) => r.name.trim()), measurements: [...typed.filter((m) => !fromExam.some((x) => x.name === m.name)), ...fromExam] });
     log(visit ? 'visit updated' : 'visit added', 'visit', `${patient.name}: ${rec.diagnosis || rec.complaint}`); onClose();
   };
   return (
@@ -43,6 +55,31 @@ function VisitForm({ patient, visit, onClose }) {
         <Field label={t('Head circumference (cm)')}><input type="number" step="0.1" value={v.head ?? ''} onChange={(e) => setV({ ...v, head: e.target.value })} /></Field>
         <Field label={t('Clinical notes')} span><textarea rows="3" value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} /></Field>
       </div>
+      <h4>{t('Examination')}</h4>
+      <div className="exam-top">
+        <Field label={t('Examination template')}><select value={exam.template} onChange={(e) => setExam({ template: e.target.value })}>{TEMPLATES.map((x) => <option key={x.id} value={x.id}>{t(x.label)}</option>)}</select></Field>
+        <p className="muted small">{t('Vitals saved here are added to the trend charts automatically. The template follows the doctor’s specialty and you can change it for this visit.')}</p>
+      </div>
+      <div className="vitals-grid">
+        {vitalsFor(exam).map((x) => (
+          <label className="vital" key={x.id}>
+            <span>{t(x.label)} <small>{x.unit}</small></span>
+            <input type="number" step="any" inputMode="decimal" value={exam.vitals?.[x.id] ?? ''} onChange={(e) => setVital(x.id, e.target.value)} dir="ltr" />
+          </label>
+        ))}
+      </div>
+      <div className="exam-list">
+        {templateById(exam.template).fields.map((field) => (
+          <div className="exam-row" key={field}>
+            <span>{t(field)}</span>
+            <div className="seg">
+              <button type="button" className={`ok${exam.f?.[field] === 'n' ? ' on' : ''}`} aria-pressed={exam.f?.[field] === 'n'} onClick={() => toggleFinding(field, 'n')}>{t('Normal')}</button>
+              <button type="button" className={`bad${exam.f?.[field] === 'a' ? ' on' : ''}`} aria-pressed={exam.f?.[field] === 'a'} onClick={() => toggleFinding(field, 'a')}>{t('Abnormal')}</button>
+            </div>
+          </div>
+        ))}
+      </div>
+      <Field label={t('Examination notes')} span><textarea rows="2" value={exam.note || ''} onChange={(e) => setExam({ note: e.target.value })} /></Field>
       <h4>{t('Measurements')}</h4>
       <p className="muted small">{t('Optional: record a numeric measurement (blood pressure, blood sugar, visual acuity…). Repeated measurements appear as a trend chart.')}</p>
       <datalist id="measures">{MEASURES.map((x) => <option key={x} value={x} />)}</datalist>
@@ -72,6 +109,20 @@ function VisitForm({ patient, visit, onClose }) {
       <Field label={t('Advice for the patient (printed on the prescription)')} span><textarea rows="2" value={v.advice || ''} onChange={(e) => setV({ ...v, advice: e.target.value })} /></Field>
       {err && <p className="err">{err}</p>}
     </Modal>
+  );
+}
+
+function ExamChips({ exam }) {
+  const { t } = useT();
+  const s = examSummary(exam);
+  if (!s) return null;
+  return (
+    <div className="exam-sum">
+      {s.vitals.map((x) => <span key={x.id} className={`chip3${x.bad ? ' bad' : ''}`}>{t(x.label)} <b>{x.text}</b>{x.unit ? <small>{/^[/%]/.test(x.unit) ? '' : ' '}{x.unit}</small> : null}</span>)}
+      {s.abnormal.map((a) => <span key={a} className="chip3 bad">{t(a)}: {t('Abnormal')}</span>)}
+      {s.findings.length > 0 && s.abnormal.length === 0 && <span className="chip3 ok">{t(s.templateLabel)}: {t('Normal')}</span>}
+      {s.note && <p className="small exam-note" dir="auto">{s.note}</p>}
+    </div>
   );
 }
 
@@ -113,6 +164,7 @@ export default function PatientFile() {
                 <li key={v.id}><div className="dot" /><div className="tl-body">
                   <div className="tl-h"><b>{date(v.date)}</b><span className="muted">{doc(v.doctorId) && pick(doc(v.doctorId), 'name')}</span></div>
                   <div><b>{v.diagnosis || '-'}</b> <span className="muted">· {v.complaint}</span></div>
+                  <ExamChips exam={v.exam} />
                   {v.notes && <p className="small">{v.notes}</p>}
                   {(v.rx || []).length > 0 && <div className="rx-chips">{v.rx.map((r, i) => <span key={i} className="chip2" dir="ltr">{r.name}</span>)}</div>}
                   <div className="row-gap">{(v.rx || []).length > 0 && <button className="btn sm" onClick={() => setRx(v)}><Icon name="print" size={14} /> {t('Prescription')}</button>}

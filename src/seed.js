@@ -14,6 +14,7 @@ export const SERVICES = {
   xray: { en: 'X-ray', ar: 'أشعة', price: 150 },
   skin: { en: 'Skin check', ar: 'فحص جلدية', price: 350 },
   ecg: { en: 'ECG', ar: 'رسم قلب', price: 250 },
+  eeg: { en: 'EEG', ar: 'رسم مخ', price: 400 },
 };
 
 export const DEFAULT_PERMS = {
@@ -28,6 +29,7 @@ const DOCTORS = [
   { id: 'd2', name: 'Dr. Omar Farouk', nameAr: 'د. عمر فاروق', specialty: 'Dentistry', specialtyAr: 'طب الأسنان', room: '102', fee: 350, color: '#2b6cb0', services: ['consult', 'clean', 'fill', 'rct', 'xray'], start: '10:00', end: '18:00', slot: 30 },
   { id: 'd3', name: 'Dr. Mariam Adel', nameAr: 'د. مريم عادل', specialty: 'Dermatology', specialtyAr: 'الجلدية', room: '103', fee: 350, color: '#b97a0d', services: ['consult', 'follow', 'skin'], start: '12:00', end: '20:00', slot: 20 },
   { id: 'd4', name: 'Dr. Karim Nabil', nameAr: 'د. كريم نبيل', specialty: 'Internal Medicine', specialtyAr: 'باطنة', room: '104', fee: 300, color: '#7a4fd0', services: ['consult', 'follow', 'ecg'], start: '11:00', end: '19:00', slot: 20 },
+  { id: 'd5', name: 'Dr. Yasmine Adel', nameAr: 'د. ياسمين عادل', specialty: 'Neurology', specialtyAr: 'مخ وأعصاب', room: '105', fee: 350, color: '#0f6f8f', services: ['consult', 'follow', 'eeg'], start: '10:00', end: '18:00', slot: 20 },
 ].map((d) => ({ ...d, days: [6, 0, 1, 2, 3, 4] }));
 
 const USERS = [
@@ -182,18 +184,23 @@ export async function seed({ save, putBlob, bulk }) {
   // an adult chronic follow-up story with a clear improving trend (fake data)
   patients[4].name = 'Mona Zaki'; patients[4].child = false; patients[4].sex = 'F'; patients[4].birth = `${new Date().getFullYear() - 52}-05-20`;
   [[-150, 168], [-118, 154], [-86, 141], [-52, 130], [-18, 118]].forEach(([off, bs], i) => {
-    visits.push({ id: 'vs4' + i, patientId: 'p5', doctorId: 'd4', date: addDays(T, off), complaint: 'Diabetes follow-up', diagnosis: 'Type 2 diabetes', notes: 'Fasting blood sugar reviewed; diet and medication adjusted.', measurements: [{ name: 'Fasting blood sugar', value: bs, unit: 'mg/dL' }], rx: [{ name: 'Metformin 500mg', dose: '1 tab', freq: 'twice daily', days: 30 }] });
+    visits.push({ id: 'vs4' + i, patientId: 'p5', doctorId: 'd4', date: addDays(T, off), complaint: 'Diabetes follow-up', diagnosis: 'Type 2 diabetes', notes: 'Fasting blood sugar reviewed; diet and medication adjusted.', exam: { template: 'general', vitals: { pulse: 84, temp: 36.9 }, f: { Chest: 'n', Abdomen: 'n' }, note: 'Feet examined: no ulcers.' }, measurements: [{ name: 'Fasting blood sugar', value: bs, unit: 'mg/dL' }], rx: [{ name: 'Metformin 500mg', dose: '1 tab', freq: 'twice daily', days: 30 }] });
   });
   [[-100, 142], [-64, 134], [-28, 126]].forEach(([off, bp], i) => {
-    visits.push({ id: 'vs2' + i, patientId: 'p2', doctorId: 'd4', date: addDays(T, off), complaint: 'Headache', diagnosis: 'Hypertension follow-up', notes: 'Blood pressure improving on current treatment.', measurements: [{ name: 'Blood pressure (systolic)', value: bp, unit: 'mmHg' }], rx: [{ name: 'Amlodipine 5mg', dose: '1 tab', freq: 'once daily', days: 30 }] });
+    visits.push({ id: 'vs2' + i, patientId: 'p2', doctorId: 'd4', date: addDays(T, off), complaint: 'Headache', diagnosis: 'Hypertension follow-up', notes: 'Blood pressure improving on current treatment.', exam: { template: 'general', vitals: { sys: bp, dia: 80, pulse: 76 }, f: { Chest: 'n', Heart: 'n', Abdomen: 'n' }, note: '' }, measurements: [{ name: 'Blood pressure (systolic)', value: bp, unit: 'mmHg' }], rx: [{ name: 'Amlodipine 5mg', dose: '1 tab', freq: 'once daily', days: 30 }] });
   });
   // a vascular surgery story: PAD, ABI trend, two cath-lab procedures (fake data)
   patients[5].name = 'Samy Raafat'; patients[5].child = false; patients[5].sex = 'M'; patients[5].birth = `${new Date().getFullYear() - 58}-02-11`;
   [[-160, 0.65, 1.2], [-120, 0.68, null], [-60, 0.9, null], [-14, 0.92, 1.4]].forEach(([off, abi, cr], i) => {
     const ms = [{ name: 'ABI (right)', value: abi, unit: '' }, { name: 'ABI (left)', value: 0.95, unit: '' }];
     if (cr) ms.push({ name: 'Creatinine', value: cr, unit: 'mg/dL' });
-    visits.push({ id: 'vs6' + i, patientId: 'p6', doctorId: 'd4', date: addDays(T, off), complaint: i === 0 ? 'Leg pain when walking' : 'Vascular follow-up', diagnosis: 'Peripheral arterial disease', notes: i < 2 ? 'Claudication on exertion; ABI measured.' : 'Post-stent follow-up; walking distance improved.', measurements: ms, rx: [{ name: 'Cilostazol 100mg', dose: '1 tab', freq: 'twice daily', days: 30 }] });
+    visits.push({ id: 'vs6' + i, patientId: 'p6', doctorId: 'd4', date: addDays(T, off), complaint: i === 0 ? 'Leg pain when walking' : 'Vascular follow-up', diagnosis: 'Peripheral arterial disease', notes: i < 2 ? 'Claudication on exertion; ABI measured.' : 'Post-stent follow-up; walking distance improved.', exam: { template: 'vascular', vitals: { sys: 138, dia: 78, pulse: 72 }, f: { 'Peripheral pulses': i < 2 ? 'a' : 'n', Ulcers: 'n', Oedema: 'n', 'Varicose veins': 'n', 'Capillary refill': i < 2 ? 'a' : 'n' }, note: '' }, measurements: ms, rx: [{ name: 'Cilostazol 100mg', dose: '1 tab', freq: 'twice daily', days: 30 }] });
   });
+  // a spine case, so the neurological examination template has something real to show (fake data)
+  patients.push({ id: 'p50', fileNo: 'CD-1050', name: 'Hala Samir', birth: `${new Date().getFullYear() - 41}-04-09`, sex: 'F', phone: '+20 12 0000 5050', allergies: '', createdAt: Date.now() - 40 * 86400000 });
+  visits.push({ id: 'vs7a', patientId: 'p50', doctorId: 'd5', date: addDays(T, -9), complaint: 'Low back pain shooting down the right leg', diagnosis: 'Lumbar disc prolapse', notes: 'Straight-leg raise positive on the right. MRI requested.', advice: 'Avoid lifting; start the exercises shown.',
+    exam: { template: 'neuro', vitals: { sys: 125, dia: 78, pulse: 76, gcs: 15 }, f: { Consciousness: 'n', 'Cranial nerves': 'n', 'Muscle power': 'a', Reflexes: 'a', Sensation: 'a', Gait: 'a' }, note: 'Power 4/5 right ankle dorsiflexion, reduced right L5 sensation, right ankle reflex diminished.' },
+    measurements: [{ name: 'Blood pressure (systolic)', value: 125, unit: 'mmHg' }], rx: [{ name: 'Pregabalin 75mg', dose: '1 cap', freq: 'at night', days: 30 }, { name: 'Diclofenac 50mg', dose: '1 tab', freq: 'twice daily', days: 7 }] });
   await save('vascular', { id: 'p6', vessels: { iliac_r: { cond: 'stent', note: 'Stent placed, good flow after' }, femoral_r: { cond: 'severe', note: '' }, tibial_l: { cond: 'mild', note: '' } }, history: [{ ts: Date.now() - 86400000 * 75, seg: 'iliac_r', cond: 'stent', by: 'Dr. Karim Nabil' }] }, { pub: true });
   await bulk('procedures', [
     { id: 'pr61', patientId: 'p6', doctorId: 'd4', date: addDays(T, -95), type: 'diagnostic_cath', status: 'completed', access: 'femoral_r', vessel: 'iliac_r', stenosis: 80, contrastMl: 120, creatinine: 1.3, egfr: 58, anticoag: 'Aspirin', hematoma: 'none', pulses: 'reduced', nextVisit: addDays(T, -80), notes: 'Short focal lesion in the right common iliac.' },

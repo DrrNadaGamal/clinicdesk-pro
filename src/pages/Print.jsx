@@ -1,6 +1,7 @@
 import { useT } from '../i18n.jsx';
 import { Icon, Modal } from '../ui.jsx';
 import { ageOf, invoiceTotals } from '../util.js';
+import { examSummary } from '../exam.js';
 
 function Letterhead({ clinic, doctor }) {
   const { t, lang, pick } = useT();
@@ -34,6 +35,17 @@ export function PrescriptionModal({ visit, patient, doctor, clinic, onClose }) {
         </div>
         {patient.allergies && <div className="rx-allergy">{t('Allergy')}: {patient.allergies}</div>}
         {visit.diagnosis && <p className="rx-dx"><span>{t('Diagnosis')}</span> {visit.diagnosis}</p>}
+        {(() => {
+          const s = examSummary(visit.exam);
+          if (!s) return null;
+          return (
+            <div className="rx-exam">
+              {s.vitals.length > 0 && <p><span>{t('Vitals')}</span> {s.vitals.map((x) => `${t(x.label)} ${x.text}${x.unit ? ` ${x.unit}` : ''}`).join(' · ')}</p>}
+              {s.findings.length > 0 && <p><span>{t('Examination')}</span> {s.findings.map((f) => `${t(f.label)}: ${f.state === 'a' ? t('Abnormal') : t('Normal')}`).join(' · ')}</p>}
+              {s.note && <p dir="auto"><span>{t('Examination notes')}</span> {s.note}</p>}
+            </div>
+          );
+        })()}
         <div className="rx-sym">℞</div>
         <ol className="rx-list">
           {(visit.rx || []).length === 0 && <li className="muted">{t('No medications.')}</li>}

@@ -15,6 +15,7 @@ An offline-first, bilingual (English and Arabic, right to left) clinic managemen
 | **Waiting-room screen** | `#/queue`: a TV view with "now serving" and the waiting numbers per doctor, updating live across tabs. Names are shortened. |
 | **Messages** | Confirmation, reminder and "could not confirm" texts in Arabic or English. One click opens WhatsApp, SMS or copy with the text filled in. A log keeps what was prepared. |
 | **Patient file** | Visit timeline with diagnosis and notes, weight and height growth charts, allergies with a drug-allergy warning when prescribing. |
+| **Examination card (v2.9)** | Every visit carries a structured examination, not only free text: vitals as a set (blood pressure, pulse, temperature, SpO₂, respiratory rate, and GCS on the neurological template) plus a template of findings marked normal or abnormal. Six templates (general, neurological, vascular, skin, paediatric, oral); the visit form picks one from the doctor's specialty and you can switch it for that visit. Vitals are written into the same measurement names the Trends charts already use, so blood pressure, pulse, temperature and saturation get a trend line without retyping. The visit card shows the vitals and the abnormal findings as chips, and the printed sheet carries the vitals, the findings and the examination note. |
 | **Pediatrics (v2.3)** | Inside a child's file: a vaccination card built from the date of birth (Egypt's national programme, 0–18 months plus school-entry doses, optional doses switchable) with given / due / overdue status, dose records with batch and date, and a WhatsApp reminder for the guardians; WHO growth charts for weight, length, head circumference and BMI with P3–P97 bands, percentile and z-score from the LMS tables (0–60 months); a weight-based dose calculator (mg/kg per dose or per day, concentration → ml per dose and per day, with the usual daily maximum). |
 | **WhatsApp booking agent (v2.5)** | The booking chat at `#/wa` reads what the patient types in Egyptian Arabic or English: "عايزة أحجز مع دكتورة سلمى بكرة 5 العصر" books the 17:00 slot. It shows only free times, refuses a time taken while the chat was open, offers the reminder with confirm / cancel / move buttons that really update the appointment, keeps a follow-up list of people who asked and did not book, and gives the clinic a booking link per doctor for a bio or an ad. The daily morning summary and end-of-day message are written for WhatsApp. A bot answering on the clinic's own number still needs the WhatsApp Business API and a server. |
 | **WhatsApp booking chat (v2.4)** | A WhatsApp-shaped booking assistant at `#/wa`: the patient picks a doctor, service, day and a free time in the chat, types a name and phone, and a real booking request lands in the clinic's "Online booking requests" tagged WhatsApp. At the end it hands over a real `wa.me` link so the patient can send the same request to the clinic's number. The conversation runs in the page; a bot answering on the clinic's own WhatsApp number needs the WhatsApp Business API and a server. |
@@ -48,12 +49,14 @@ React 18 + Vite, no UI library, hand-written SVG charts and dental chart. All da
 npm install
 npm run dev        # http://localhost:5173
 npm run build && npm run preview
-npm test           # 9 unit tests: invoice maths, installments, slot rules, messages, diagnosis groups, trends
+npm test           # 40 unit tests: invoice maths, installments, slot rules, messages, diagnosis groups, trends, lab flags, staff pay, WhatsApp parsing, examination card
 ```
 
 Verified in a real browser (headless Chrome): online booking blocks the taken slot, staff confirm opens a prefilled WhatsApp link, installment payment, file upload and viewer, soft delete and restore, role restrictions, and creating an expense with the network switched off.
 
 ## Honest limits (read before calling it a product)
+
+- **The examination card is a record, not a decision.** The normal/abnormal colouring uses general adult cut-offs (for example 90–140 systolic) and is only a cue; it does not diagnose, and it does not replace a specialty work-up. The six templates are a fixed list, and a clinic with a different documentation habit needs its own fields.
 
 - **Single browser, not a shared system.** Data lives in the browser it was entered in. The patient booking page and the clinic app only meet when opened in the same browser. A real clinic needs a server and database so a patient's phone and the reception PC share data. This demo cannot do that.
 - **Permissions are not security.** Roles are enforced inside the app. Anyone who can open the browser tools can bypass them. Real sign-in and server-side checks are required before real patient data goes in. The demo has no passwords.
