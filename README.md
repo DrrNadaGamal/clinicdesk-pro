@@ -12,7 +12,8 @@ An offline-first, bilingual (English and Arabic, right to left) clinic managemen
 |---|---|
 | **Patient self-booking** | A public mobile-first page (`#/book`): pick a doctor, service, day and a free slot, enter name and phone, get a reference number. The request lands in the clinic's "Online booking requests"; staff confirm or decline. Booked slots disappear for everyone. Patients can check their booking status with reference and phone. |
 | **Appointments** | Day board per doctor, status flow (scheduled, waiting, with doctor, completed, no-show, cancelled), queue numbers, conflict-proof slots. |
-| **Waiting-room screen** | `#/queue`: a TV view with "now serving" and the waiting numbers per doctor, updating live across tabs. Names are shortened. |
+| **Waiting-room screen** | `#/queue`: a TV view with "now serving" and the waiting numbers per doctor, updating live across tabs. Names are shortened. From v3.13 a newly called number gets a chime and is read out loud (tap the sound toggle once; browsers block audio before a tap), the waiting list shows the average wait, and the footer carries a QR to the self check-in page. |
+| **Self check-in (v3.13)** | The QR on a booking now opens `#/checkin?ref=...` on the patient's own phone: it shows the visit, and one button ("I am here") puts them in the queue and gives the queue number, with how many are waiting before them. Reception keeps the typed/scanned reference box for walk-ins and for anyone without a phone. |
 | **Messages** | Confirmation, reminder and "could not confirm" texts in Arabic or English. One click opens WhatsApp, SMS or copy with the text filled in. A log keeps what was prepared. |
 | **Patient file** | Visit timeline with diagnosis and notes, weight and height growth charts, allergies with a drug-allergy warning when prescribing. |
 | **Examination card (v2.9)** | Every visit carries a structured examination, not only free text: vitals as a set (blood pressure, pulse, temperature, SpO₂, respiratory rate, and GCS on the neurological template) plus a template of findings marked normal or abnormal. Six templates (general, neurological, vascular, skin, paediatric, oral); the visit form picks one from the doctor's specialty and you can switch it for that visit. Vitals are written into the same measurement names the Trends charts already use, so blood pressure, pulse, temperature and saturation get a trend line without retyping. The visit card shows the vitals and the abnormal findings as chips, and the printed sheet carries the vitals, the findings and the examination note. |
@@ -41,6 +42,10 @@ An offline-first, bilingual (English and Arabic, right to left) clinic managemen
 |---|---|---|
 | ![Rx](docs/prescription.png) | ![Arabic](docs/dashboard-ar.png) | ![Booking](docs/booking-mobile.png) |
 
+| Self check-in (v3.13) | Check-in in Arabic | Waiting-room screen | The QR at reception |
+|---|---|---|---|
+| ![Check-in](docs/checkin.png) | ![Check-in Arabic](docs/checkin-ar.png) | ![Queue](docs/queue.png) | ![Self check-in card](docs/selfcheckin.png) |
+
 More captures are in [`docs/`](docs): appointments board, installments, team permissions, waiting-room screen, X-ray viewer, offline mode.
 
 ## How it is built
@@ -64,7 +69,7 @@ Verified in a real browser (headless Chrome): online booking blocks the taken sl
 - **Permissions are not security.** Roles are enforced inside the app. Anyone who can open the browser tools can bypass them. Real sign-in and server-side checks are required before real patient data goes in. The demo has no passwords.
 - **Messages are semi-automatic.** The app prepares the text and opens WhatsApp or SMS for a person to press send. Sending by itself (reminders the night before) needs a WhatsApp Business API or SMS gateway account and a server.
 - **No real patient data.** Everything is synthetic, including the X-ray images, which are drawn by code. No security or privacy audit has been done.
-- Not built: multi-branch support, recurring appointments, insurance claims, e-prescription integration, lab integration, patient login, online payment, DICOM X-ray files, automatic backups to the cloud (there is a manual JSON export).
+- Built after this list was first written, so read the version sections below: multi-branch support and insurance claims (v3.7), patient login through the portal (v3.6), a WhatsApp Business API send path (v3.4), cloud sync with a server and real accounts (v3.3). Still not built: recurring appointments, e-prescription integration, a lab analyzer connection, online payment, DICOM X-ray files.
 - Offline caveat: the first visit needs internet to download the app.
 
 ## What v2.3 adds (pediatrics)
@@ -135,3 +140,15 @@ MIT
 - **HR** (`#/hr`, owner only): staff records for everyone who works here (name, role, phone, hire date, monthly salary, working here or left, note), leave requests with a type, date range and note, an approval step (approve or reject), and a monthly pay sheet per month.
 - **Pay sheet:** monthly salary, unpaid leave days approved inside that month, the deduction at one thirtieth of the salary per day, and the net. CSV export.
 - Limits: this is not payroll. No tax, no social insurance, no bank transfer files, no advances or bonuses, no attendance clock, no document storage. Leave is approved by the owner in the app and is not linked to the doctors' schedule or to bookings. Salary figures are typed by the clinic.
+
+## What v3.13 adds (self check-in and a smarter waiting room)
+
+Built after a commercial clinic-system ad (patient files, appointments, prescriptions, voice notes, online booking, WhatsApp reminders with a queue number, a smart queue display, a finance dashboard, any device) was sent for comparison. Most of that ad was already here; the one flow it showed that this app did not have was the patient checking themselves in from their own phone.
+
+- **The booking QR is now a link, not text.** It used to encode `CLINICDESK:CD-XXXXX`, which a phone camera can only show as characters. It now encodes the check-in page with the reference in it (`#/checkin?ref=CD-XXXXX`), so scanning it opens the page.
+- **Self check-in page** (`#/checkin`): the patient sees their visit (name, day, time, doctor, room, service) and taps "I am here". The appointment moves to waiting, gets the next queue number for that doctor that day, and the waiting-room screen updates. The page then shows the queue number, how many people are ahead, and a link to the waiting-room screen.
+- **What it refuses, on purpose:** a booking for another day, a request the clinic has not confirmed yet, a cancelled or declined booking, and a visit that is already finished. Each one gets its own message instead of a queue number.
+- **Typing the reference by hand needs the phone too.** When the page is opened from the QR the reference is enough. When someone types a reference into the page, the last four digits of the phone used to book must match.
+- **Messages carry the same link.** The confirmation and reminder texts add one line with the check-in link, in Arabic or English, so a patient who never scans the QR can still check in from the message.
+- **Reception still works the old way.** The "Check in by booking reference" box accepts a typed reference, the old `CLINICDESK:` text, or the full check-in URL, so a USB barcode scanner that types into the box keeps working. The dashboard also has a "Patient self check-in" card with the QR to print and put at the entrance, and a link to open the page.
+- Limits, honestly: the check-in page and the clinic app share data only when they are open in the same browser, unless cloud sync (v3.3) is connected to a server. There is no SMS fallback if the patient has no smartphone, and a QR photographed from someone else's message can check that booking in (the reference is the only secret). Nothing here verifies who is holding the phone.

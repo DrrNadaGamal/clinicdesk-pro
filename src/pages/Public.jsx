@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useData, save, log } from '../store.js';
 import { useT } from '../i18n.jsx';
 import { LangSwitch } from '../App.jsx';
 import { Icon, Badge, Avatar, QR } from '../ui.jsx';
-import { today, addDays, freeSlots, isWorkingDay, uid, waLink, timeToMin, minToTime } from '../util.js';
+import { today, addDays, freeSlots, isWorkingDay, uid, waLink, timeToMin, minToTime, checkInLink, checkInPage, checkInState, nextQueueNo, aheadOf } from '../util.js';
 import { SERVICES } from '../seed.js';
 import { newRef } from './Appointments.jsx';
 
@@ -53,8 +53,8 @@ export function Book() {
             <h1>{t('Request sent')}</h1>
             <p>{t('The clinic will confirm your appointment by message.')}</p>
             <div className="ref">{done.ref}</div>
-            <QR text={`CLINICDESK:${done.ref}`} size={150} label={`${t('Booking')} ${done.ref}`} />
-            <p className="qr-note">{t('Show this code at reception. It carries your booking reference; the clinic still confirms the time by message.')}</p>
+            <QR text={checkInLink(done.ref)} size={150} label={`${t('Booking')} ${done.ref}`} />
+            <p className="qr-note">{t('Scan this code when you arrive to check yourself in, or show it at reception. The clinic still confirms the time by message.')}</p>
             <p className="muted">{day(done.date)} · {done.time}<br />{pick(doc, 'name')} · {svc(done.service)}</p>
             {done.turnNo && <p className="summary">{t('Your turn number')}: <b>{done.turnNo}</b> · {t('come around')} {done.time}</p>}
             <div className="row-gap center">
@@ -100,7 +100,7 @@ export function Book() {
             <label className="field"><span>{t('Phone used to book')}</span><input value={q.phone} onChange={(e) => setQ({ ...q, phone: e.target.value })} dir="ltr" inputMode="tel" /></label></div>
           <button className="btn" onClick={lookup}>{t('Check')}</button>
           {found === null && <p className="err">{t('No booking found with these details.')}</p>}
-          {live && <div className="lookup"><Badge status={live.status} /><b>{day(live.date)} · {live.time}</b><span className="muted">{pick(d.doctors.find((x) => x.id === live.doctorId), 'name')}</span><p>{t(STATUS_NOTE[live.status])}</p>{(live.status === 'scheduled' || live.status === 'pending') && <QR text={`CLINICDESK:${live.ref}`} size={120} label={live.ref} />}</div>}
+          {live && <div className="lookup"><Badge status={live.status} /><b>{day(live.date)} · {live.time}</b><span className="muted">{pick(d.doctors.find((x) => x.id === live.doctorId), 'name')}</span><p>{t(STATUS_NOTE[live.status])}</p>{(live.status === 'scheduled' || live.status === 'pending') && <QR text={checkInLink(live.ref)} size={120} label={live.ref} />}</div>}
         </section>
         <p className="tiny muted center">{t('Demo: bookings are stored in this browser and appear in the clinic app opened in the same browser.')} <Link to="/">{t('Open the clinic app')}</Link> · <Link to="/wa">{t('Try the WhatsApp booking chat')}</Link></p>
       </main>
@@ -108,30 +108,181 @@ export function Book() {
   );
 }
 
+// ---- waiting-room screen ----
+// Audio is a bonus, never a blocker: a TV or tablet blocks sound until someone taps the toggle once.
+function chime() {
+  try {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    const c = new C(); const o = c.createOscillator(); const g = c.createGain();
+    o.type = 'sine'; o.frequency.value = 880; o.connect(g); g.connect(c.destination);
+    g.gain.setValueAtTime(0.0001, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.22, c.currentTime + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.9);
+    o.start(); o.stop(c.currentTime + 0.95);
+    setTimeout(() => { try { c.close(); } catch { /* already closed */ } }, 1500);
+  } catch { /* no audio here */ }
+}
+function speak(text, lang) {
+  try {
+    if (!('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = 0.95;
+    window.speechSynthesis.speak(u);
+  } catch { /* no voice here */ }
+}
+
 export function Queue() {
   const d = useData(); const { t, pick, lang } = useT(); const [now, setNow] = useState(new Date());
+  const [sound, setSound] = useState(false);
+  const spoken = useRef(new Set());
   useEffect(() => { const i = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(i); }, []);
   const T = today(); const first = (n) => { const w = (n || '').split(' ').filter(Boolean); return w.length > 1 ? `${w[0]} ${w[1][0]}.` : w[0]; };
   const name = (a) => first(a.patientId ? d.patients.find((p) => p.id === a.patientId)?.name : a.guest?.name);
   const todays = d.appointments.filter((a) => !a.deleted && a.date === T);
   const num = (n) => (lang === 'ar' ? Number(n).toLocaleString('ar-EG') : n);
+  const docName = (id) => { const x = d.doctors.find((k) => k.id === id); return x ? pick(x, 'name') : ''; };
+  const serving = todays.filter((a) => a.status === 'in_progress');
+  const servingKey = serving.map((a) => `${a.id}:${a.queueNo}`).join(',');
+  // v3.13: a newly called number gets a chime and is read out, so the room does not have to watch the screen.
+  useEffect(() => {
+    if (!sound) return;
+    serving.forEach((a) => {
+      const key = `${a.id}:${a.queueNo}`;
+      if (spoken.current.has(key)) return;
+      spoken.current.add(key);
+      chime();
+      speak(lang === 'ar' ? `رقم ${a.queueNo}، ${docName(a.doctorId)}` : `Number ${a.queueNo}, ${docName(a.doctorId)}`, lang === 'ar' ? 'ar-EG' : 'en-GB');
+    });
+  }, [servingKey, sound]);
+  const avgWait = (list) => {
+    const w = list.filter((a) => a.checkedAt).map((a) => Math.round((Date.now() - a.checkedAt) / 60000));
+    return w.length ? Math.round(w.reduce((s, x) => s + x, 0) / w.length) : null;
+  };
   return (
     <div className="queue">
-      <header><div><b>{lang === 'ar' ? d.settings.clinic.nameAr : d.settings.clinic.name}</b><small>{t('Waiting room')}</small></div><div className="clock">{now.toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}</div><LangSwitch /></header>
+      <header><div><b>{lang === 'ar' ? d.settings.clinic.nameAr : d.settings.clinic.name}</b><small>{t('Waiting room')}</small></div>
+        <div className="q-tools"><button className={`q-sound ${sound ? 'on' : ''}`} onClick={() => { setSound(!sound); if (!sound) chime(); }} aria-pressed={sound} title={sound ? t('Sound on') : t('Sound off')}>{sound ? <Icon name="bell" size={18} /> : <Icon name="bell" size={18} />}<span>{sound ? t('Sound on') : t('Sound off')}</span></button>
+          <div className="clock">{now.toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}</div><LangSwitch /></div></header>
       <div className="q-grid">
         {d.doctors.map((doc) => {
-          const serving = todays.filter((a) => a.doctorId === doc.id && a.status === 'in_progress');
+          const servingHere = todays.filter((a) => a.doctorId === doc.id && a.status === 'in_progress');
           const wait = todays.filter((a) => a.doctorId === doc.id && a.status === 'checked_in').sort((a, b) => a.queueNo - b.queueNo);
+          const avg = avgWait(wait);
           return (
-            <section key={doc.id} className="q-card" style={{ '--c': doc.color }}>
+            <section key={doc.id} className={`q-card ${servingHere.length ? 'live' : ''}`} style={{ '--c': doc.color }}>
               <div className="q-doc"><b>{pick(doc, 'name')}</b><small>{pick(doc, 'specialty')} · {t('Room')} {doc.room}</small></div>
-              <div className="q-now"><span>{t('Now serving')}</span>{serving.length ? serving.map((a) => <div key={a.id} className="big-no">{num(a.queueNo)}<small>{name(a)}</small></div>) : <div className="big-no dim">-</div>}</div>
-              <div className="q-next"><span>{t('Waiting')} ({num(wait.length)})</span><div className="nums">{wait.slice(0, 6).map((a) => <i key={a.id}>{num(a.queueNo)}<small>{name(a)}</small></i>)}{wait.length === 0 && <em>{t('Nobody waiting')}</em>}</div></div>
+              <div className="q-now"><span>{t('Now serving')}</span>{servingHere.length ? servingHere.map((a) => <div key={a.id} className="big-no"><span className="no-in">{num(a.queueNo)}</span><small>{name(a)}</small></div>) : <div className="big-no dim">-</div>}</div>
+              <div className="q-next"><span>{t('Waiting')} ({num(wait.length)}){avg !== null ? ` · ${t('about')} ${num(avg)} ${t('min')}` : ''}</span><div className="nums">{wait.slice(0, 6).map((a) => <i key={a.id}>{num(a.queueNo)}<small>{name(a)}</small></i>)}{wait.length === 0 && <em>{t('Nobody waiting')}</em>}</div></div>
             </section>
           );
         })}
       </div>
-      <footer>{t('Queue numbers update live when reception checks patients in. Names are shortened for privacy.')}</footer>
+      <footer>
+        <div className="q-foot">
+          <QR text={checkInPage()} size={132} label={t('Scan this code to check in from your phone')} />
+          <div><b>{t('Scan this code to check in from your phone')}</b><p>{t('Queue numbers update live when a patient checks in. Names are shortened for privacy.')}</p></div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+// ---- patient self check-in (v3.13) ----
+// The QR on a booking opens this page with the reference already in the link, so arriving is one tap
+// instead of a line at reception. The desk's own check-in box still works for walk-ins.
+export function CheckIn() {
+  const d = useData(); const { t, lang, pick, day } = useT(); const clinic = d.settings.clinic;
+  const [params] = useSearchParams();
+  const urlRef = (params.get('ref') || '').toUpperCase();
+  const [ref, setRef] = useState(urlRef);
+  const [phone, setPhone] = useState('');
+  const [err, setErr] = useState('');
+  const [verified, setVerified] = useState(!!urlRef);
+  const [busy, setBusy] = useState(false);
+  const T = today();
+  const st = checkInState(d.appointments, ref, T);
+  const a = st.appt ? d.appointments.find((x) => x.id === st.appt.id) : null;
+  const doc = a ? d.doctors.find((x) => x.id === a.doctorId) : null;
+  const nameOf = (x) => (x.patientId ? d.patients.find((p) => p.id === x.patientId)?.name : x.guest?.name) || '';
+  const phoneOf = (x) => (x.patientId ? d.patients.find((p) => p.id === x.patientId)?.phone : x.guest?.phone) || '';
+  const digits = (s) => String(s || '').replace(/\D/g, '');
+  const svc = (k) => (SERVICES[k] ? (lang === 'ar' ? SERVICES[k].ar : SERVICES[k].en) : k);
+  const arNum = (n) => (lang === 'ar' ? Number(n).toLocaleString('ar-EG') : n);
+
+  const find = () => {
+    setErr('');
+    const s = checkInState(d.appointments, ref, T);
+    if (s.code === 'empty') return setErr(t('Enter the booking reference from your message.'));
+    if (s.code === 'not_found') return setErr(t('No booking found with this reference.'));
+    if (s.code === 'other_day') return setErr(t('That booking is for {date}, not today.', { date: day(s.appt.date) }));
+    const typed = digits(phone);
+    if (typed.length < 4 || !digits(phoneOf(s.appt)).endsWith(typed)) return setErr(t('The phone number does not match this booking.'));
+    setVerified(true);
+  };
+  const arrive = async () => {
+    if (!a || a.status !== 'scheduled') return;
+    setBusy(true);
+    try {
+      const extra = a.queueNo ? {} : { queueNo: nextQueueNo(d.appointments, a.doctorId, a.date) };
+      await save('appointments', { ...a, ...extra, status: 'checked_in', checkedAt: a.checkedAt || Date.now(), arrival: 'self' }, { pub: true });
+      log('self check-in', 'appointment', `${a.ref} ${nameOf(a)}`);
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="public">
+      <header className="pub-head"><div className="brand dark"><span className="mark"><Icon name="plus" /></span><div><b>{lang === 'ar' ? clinic.nameAr : clinic.name}</b><small>{lang === 'ar' ? clinic.taglineAr : clinic.tagline}</small></div></div><LangSwitch /></header>
+      <main className="pub-main">
+        {!verified ? (
+          <>
+            <h1>{t('Check in for your appointment')}</h1>
+            <p className="muted">{t('Enter the reference from your confirmation message. It takes a few seconds, and your queue number appears on the waiting-room screen.')}</p>
+            <section className="card step">
+              <div className="form-grid">
+                <label className="field"><span>{t('Booking reference')}</span><input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="CD-XXXXX" dir="ltr" /></label>
+                <label className="field"><span>{t('Phone used to book')}</span><input value={phone} onChange={(e) => setPhone(e.target.value)} dir="ltr" inputMode="tel" onKeyDown={(e) => e.key === 'Enter' && find()} /></label>
+              </div>
+              {err && <p className="err">{err}</p>}
+              <button className="btn primary block" onClick={find}>{t('Check my booking')}</button>
+            </section>
+            <p className="tiny muted center"><Link to="/book">{t('Book an appointment')}</Link> · <Link to="/queue">{t('Waiting-room screen')}</Link></p>
+          </>
+        ) : (
+          <>
+            {st.code === 'pending' && <section className="card"><h1>{t('Not confirmed yet')}</h1><p className="muted">{t('The clinic has not confirmed this booking yet. Please talk to reception when you arrive.')}</p></section>}
+            {st.code === 'cancelled' && <section className="card"><h1>{t('This booking was cancelled')}</h1><p className="muted">{t('Please book a new time or talk to reception.')}</p><Link to="/book" className="btn">{t('Book an appointment')}</Link></section>}
+            {st.code === 'finished' && <section className="card"><h1>{t('This visit is already finished')}</h1><p className="muted">{nameOf(st.appt)} · {day(st.appt.date)} · {st.appt.time}</p></section>}
+            {st.code === 'ready' && a && (
+              a.status === 'checked_in' ? (
+                <section className="card done">
+                  <div className="big-check"><Icon name="check" size={34} /></div>
+                  <h1>{t('You are checked in')}</h1>
+                  <div className="qnum-label">{t('Your queue number')}</div>
+                  <div className="qnum">{lang === 'ar' ? Number(a.queueNo || 0).toLocaleString('ar-EG') : (a.queueNo || '-')}</div>
+                  <p>{pick(doc, 'name')} · {t('Room')} {doc?.room || '-'}</p>
+                  <p className="muted">{aheadOf(d.appointments, a) === 0 ? t('You are next.') : t('{n} waiting before you.', { n: arNum(aheadOf(d.appointments, a)) })}</p>
+                  <p className="tiny muted">{t('Watch the waiting-room screen for your number.')}</p>
+                  <Link to="/queue" className="btn">{t('Open the waiting-room screen')}</Link>
+                </section>
+              ) : a.status === 'in_progress' ? (
+                <section className="card done">
+                  <div className="big-check"><Icon name="bell" size={34} /></div>
+                  <h1>{t('The doctor is calling you')}</h1>
+                  <p className="muted">{pick(doc, 'name')} · {t('Room')} {doc?.room || '-'}</p>
+                </section>
+              ) : (
+                <section className="card done">
+                  <h1>{t('Check in for your appointment')}</h1>
+                  <p>{nameOf(a)}</p>
+                  <p className="muted">{day(a.date)} · <b>{a.time}</b><br />{pick(doc, 'name')} · {t('Room')} {doc?.room || '-'} · {svc(a.service)}</p>
+                  <button className="btn primary block" disabled={busy} onClick={arrive}>{busy ? t('Working...') : t('I am here')}</button>
+                  <p className="tiny muted">{t('Tapping here puts you in the queue. Keep this page open to see your number.')}</p>
+                </section>
+              )
+            )}
+            <p className="tiny muted center">{t('Demo: this page and the clinic app share data when both are open in the same browser. With cloud sync on, it works across devices.')}</p>
+          </>
+        )}
+      </main>
     </div>
   );
 }

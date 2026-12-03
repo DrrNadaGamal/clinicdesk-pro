@@ -72,21 +72,53 @@ export function freeSlots(doc, date, appts) {
 }
 
 // ---- messages (confirmation / reminder), Arabic or English ----
-export function messageText(kind, lang, { patient, doctor, appt, clinic }) {
+export function messageText(kind, lang, { patient, doctor, appt, clinic, link }) {
   const when = fmtDay(appt.date, lang) + (lang === 'ar' ? ' الساعة ' : ' at ') + appt.time;
   const dn = lang === 'ar' ? doctor.nameAr : doctor.name;
   const cn = lang === 'ar' ? clinic.nameAr : clinic.name;
+  // v3.13: the same link the QR carries, so the patient can check in from the message itself.
+  const tail = link ? (lang === 'ar' ? `\nعند وصولك سجّل حضورك من هنا: ${link}` : `\nWhen you arrive, check in here: ${link}`) : '';
   if (lang === 'ar') {
     const hi = `أهلاً ${patient}،`;
-    if (kind === 'reminder') return `${hi} تذكير بموعدك في ${cn} مع ${dn} ${when}. رقم الحجز ${appt.ref}. لو مش هتقدر تيجي رجاءً ابلغنا.`;
+    if (kind === 'reminder') return `${hi} تذكير بموعدك في ${cn} مع ${dn} ${when}. رقم الحجز ${appt.ref}. لو مش هتقدر تيجي رجاءً ابلغنا.${tail}`;
     if (kind === 'declined') return `${hi} للأسف مش هنقدر نؤكد الموعد المطلوب في ${cn}. ممكن تختار وقت تاني من صفحة الحجز؟`;
-    return `${hi} تم تأكيد حجزك في ${cn} مع ${dn} ${when}. رقم الحجز ${appt.ref}. في انتظارك!`;
+    return `${hi} تم تأكيد حجزك في ${cn} مع ${dn} ${when}. رقم الحجز ${appt.ref}. في انتظارك!${tail}`;
   }
   const hi = `Hello ${patient},`;
-  if (kind === 'reminder') return `${hi} a reminder of your appointment at ${cn} with ${dn} on ${when}. Booking ref ${appt.ref}. Please tell us if you cannot make it.`;
+  if (kind === 'reminder') return `${hi} a reminder of your appointment at ${cn} with ${dn} on ${when}. Booking ref ${appt.ref}. Please tell us if you cannot make it.${tail}`;
   if (kind === 'declined') return `${hi} sorry, we could not confirm the requested time at ${cn}. Could you pick another slot on the booking page?`;
-  return `${hi} your appointment at ${cn} with ${dn} on ${when} is confirmed. Booking ref ${appt.ref}. See you soon!`;
+  return `${hi} your appointment at ${cn} with ${dn} on ${when} is confirmed. Booking ref ${appt.ref}. See you soon!${tail}`;
 }
+// ---- self check-in (v3.13) ----
+// The QR on a booking opens the check-in page, so the reference travels in the link itself.
+export const checkInPage = () => {
+  const base = typeof location !== 'undefined' ? location.origin + location.pathname : '';
+  return `${base}#/checkin`;
+};
+export const checkInLink = (ref) => `${checkInPage()}?ref=${encodeURIComponent(String(ref || '').trim().toUpperCase())}`;
+export const nextQueueNo = (appts, doctorId, date) =>
+  Math.max(0, ...appts.filter((x) => x.doctorId === doctorId && x.date === date && x.queueNo).map((x) => x.queueNo)) + 1;
+// Accepts what a scanner types: the bare reference, the CLINICDESK: text of an older QR, or the check-in URL.
+export function refFromScan(raw) {
+  const s = String(raw || '').trim();
+  const fromUrl = s.match(/[?&]ref=([^&\s]+)/i);
+  if (fromUrl) return decodeURIComponent(fromUrl[1]).toUpperCase();
+  return s.replace(/^CLINICDESK:/i, '').trim().toUpperCase();
+}
+// What the check-in page (and the desk) should do with this reference. Pure, so it is tested.
+export function checkInState(appts, ref, date) {
+  const code = refFromScan(ref);
+  if (!code) return { code: 'empty' };
+  const a = (appts || []).find((x) => !x.deleted && String(x.ref || '').toUpperCase() === code);
+  if (!a) return { code: 'not_found' };
+  if (a.date !== date) return { code: 'other_day', appt: a };
+  if (a.status === 'pending') return { code: 'pending', appt: a };
+  if (a.status === 'cancelled' || a.status === 'declined') return { code: 'cancelled', appt: a };
+  if (a.status === 'completed' || a.status === 'no_show') return { code: 'finished', appt: a };
+  return { code: 'ready', appt: a };
+}
+// How many people are still waiting before this one in the same doctor's queue.
+export const aheadOf = (appts, a) => (a && a.queueNo ? (appts || []).filter((x) => !x.deleted && x.doctorId === a.doctorId && x.date === a.date && x.status === 'checked_in' && x.queueNo && x.queueNo < a.queueNo).length : 0);
 export const waLink = (phone, text) => `https://wa.me/${String(phone).replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
 export const smsLink = (phone, text) => `sms:${String(phone).replace(/[^\d+]/g, '')}?body=${encodeURIComponent(text)}`;
 

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useData, save, log } from '../store.js';
 import { useT } from '../i18n.jsx';
 import { Modal, Icon, Badge, Empty, Field } from '../ui.jsx';
-import { messageText, waLink, smsLink, today, addDays, live, uid, fmtDay } from '../util.js';
+import { messageText, waLink, smsLink, today, addDays, live, uid, fmtDay, checkInLink } from '../util.js';
 import { waReady, waGetConfig, waSaveConfig, waDisconnect, waSend, waMessages, toIntl, WA_STATUS } from '../whatsapi.js';
 
 const pickDoctor = (d, a) => { const doc = d.doctors.find((x) => x.id === a.doctorId); return doc ? (doc.nameAr || doc.name) : ''; };
@@ -12,8 +12,8 @@ export const contactOf = (d, a) => (a.patientId ? d.patients.find((p) => p.id ==
 export function MessageModal({ appt, kind, onClose, wa, onSent }) {
   const d = useData(); const { t, lang: ui, ts } = useT();
   const [lang, setLang] = useState(ui); const c = contactOf(d, appt); const doctor = d.doctors.find((x) => x.id === appt.doctorId);
-  const [text, setText] = useState(() => messageText(kind, ui, { patient: c.name, doctor, appt, clinic: d.settings.clinic }));
-  const swap = (l) => { setLang(l); setText(messageText(kind, l, { patient: c.name, doctor, appt, clinic: d.settings.clinic })); };
+  const [text, setText] = useState(() => messageText(kind, ui, { patient: c.name, doctor, appt, clinic: d.settings.clinic, link: checkInLink(appt.ref) }));
+  const swap = (l) => { setLang(l); setText(messageText(kind, l, { patient: c.name, doctor, appt, clinic: d.settings.clinic, link: checkInLink(appt.ref) })); };
   const [copied, setCopied] = useState(false);
   const [waNote, setWaNote] = useState(null); const [waBusy, setWaBusy] = useState(false);
   const sendViaApi = async () => {

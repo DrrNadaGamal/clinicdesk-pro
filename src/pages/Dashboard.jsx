@@ -2,10 +2,10 @@ import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { useData, can } from '../store.js';
 import { useT } from '../i18n.jsx';
-import { Badge, Bars, Icon } from '../ui.jsx';
+import { Badge, Bars, Icon, QR } from '../ui.jsx';
 import { setStatus } from './Appointments.jsx';
 import { allSlots, isWorkingDay } from '../util.js';
-import { today, addDays, invoiceTotals, live, monthKey, ageOf } from '../util.js';
+import { today, addDays, invoiceTotals, live, monthKey, ageOf, checkInPage, checkInState } from '../util.js';
 import { cardFor, counts, nextDose } from '../vax.js';
 
 export function monthlyFinance(d, n = 6) {
@@ -48,13 +48,14 @@ export default function Dashboard() {
     return { doc: x, cap, used, pct: Math.min(100, Math.round((used / cap) * 100)) };
   });
   const checkIn = async () => {
-    const code = refIn.trim().replace(/^CLINICDESK:/i, '').toUpperCase(); if (!code) return;
-    const a = appts.find((x) => x.ref?.toUpperCase() === code);
-    if (!a) return setRefMsg({ bad: true, text: t('No booking found with this reference.') });
-    if (a.date !== T) return setRefMsg({ bad: true, text: t('This booking is for another day.') });
-    if (a.status === 'pending') return setRefMsg({ bad: true, text: t('Confirm this booking first, then check the patient in.') });
-    if (a.status !== 'scheduled') return setRefMsg({ bad: true, text: t('Already handled.') });
-    await setStatus(d, a, 'checked_in'); setRefIn(''); setRefMsg({ text: `${t('Checked in')}: ${pname(a)} · ${a.time}` });
+    const s = checkInState(appts, refIn, T);
+    if (s.code === 'empty') return;
+    if (s.code === 'not_found') return setRefMsg({ bad: true, text: t('No booking found with this reference.') });
+    if (s.code === 'other_day') return setRefMsg({ bad: true, text: t('This booking is for another day.') });
+    if (s.code === 'pending') return setRefMsg({ bad: true, text: t('Confirm this booking first, then check the patient in.') });
+    if (s.code !== 'ready') return setRefMsg({ bad: true, text: t('Already handled.') });
+    const a = s.appt;
+    await setStatus(d, a, 'checked_in'); setRefIn(''); setRefMsg({ text: `${t('Checked in')}: ${pname(a)} · ${a.time}${a.queueNo ? ` · #${a.queueNo}` : ''}` });
   };
   const vaxDue = d.patients.filter((p) => !p.deleted && p.birth && ageOf(p.birth) < 18)
     .map((p) => { const card = cardFor(p, d.vaccinations); const c = counts(card); return { p, c, next: nextDose(card) }; })
@@ -115,6 +116,15 @@ export default function Dashboard() {
             <div className="refcheck"><input dir="ltr" value={refIn} onChange={(e) => setRefIn(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && checkIn()} placeholder="CD-XXXXX" aria-label={t('Booking reference')} /><button className="btn primary" onClick={checkIn}>{t('Check in')}</button></div>
             {refMsg && <p className={refMsg.bad ? 'err' : 'ok-s'}>{refMsg.text}</p>}
             <p className="tiny muted">{t('Type the reference from the patient’s confirmation, or scan its QR code with a scanner that types into this box.')}</p>
+          </section>}
+          {can('appointments.manage') && <section className="card"><div className="card-h"><h2><Icon name="check" size={17} /> {t('Patient self check-in')}</h2></div>
+            <div className="selfcheck">
+              <QR text={checkInPage()} size={124} label={t('Patient self check-in')} />
+              <div>
+                <p className="small">{t('Print this code and put it where patients can see it, or send the link with the confirmation message. They scan it, tap one button, and their number appears on the waiting-room screen.')}</p>
+                <div className="row-gap"><Link to="/checkin" className="btn sm">{t('Open the check-in page')}</Link><a className="btn sm" href="#/queue" target="_blank" rel="noreferrer">{t('Waiting-room screen')}</a></div>
+              </div>
+            </div>
           </section>}
           <section className="card"><div className="card-h"><h2>{t('Needs attention')}</h2></div>
             <ul className="todo">

@@ -17,7 +17,7 @@ import Appointments from './pages/Appointments.jsx';
 import Notify from './pages/Notify.jsx';
 import Accounts from './pages/Accounts.jsx';
 import { Team, Trash, ActivityLog, Settings } from './pages/Admin.jsx';
-import { Book, Queue } from './pages/Public.jsx';
+import { Book, Queue, CheckIn } from './pages/Public.jsx';
 import WhatsAppBooking from './pages/WhatsAppBooking.jsx';
 import Cloud from './pages/Cloud.jsx';
 import Portal from './pages/Portal.jsx';
@@ -54,6 +54,7 @@ function Login() {
         <div className="login-links">
           <Link to="/book" className="btn ghost"><Icon name="cal" size={16} /> {t('Open the patient booking page')}</Link>
           <Link to="/queue" className="btn ghost"><Icon name="tv" size={16} /> {t('Open the waiting-room screen')}</Link>
+          <Link to="/checkin" className="btn ghost"><Icon name="check" size={16} /> {t('Open the patient check-in page')}</Link>
           <Link to="/wa" className="btn ghost"><Icon name="send" size={16} /> {t('Try the WhatsApp booking chat')}</Link>
         </div>
         <p className="tiny muted">{t('Demo data is synthetic and stored only in this browser. It works offline once loaded.')}</p>
@@ -66,8 +67,8 @@ export default function App() {
   const d = useData(); const { t, pick } = useT(); const online = useOnline(); const loc = useLocation();
   const [menu, setMenu] = useState(false);
   useEffect(() => setMenu(false), [loc.pathname]);
-  const pub = loc.pathname === '/book' || loc.pathname === '/queue' || loc.pathname === '/wa' || loc.pathname === '/portal';
-  if (pub) return <Routes><Route path="/book" element={<Book />} /><Route path="/queue" element={<Queue />} /><Route path="/wa" element={<WhatsAppBooking />} /><Route path="/portal" element={<Portal />} /></Routes>;
+  const pub = loc.pathname === '/book' || loc.pathname === '/queue' || loc.pathname === '/wa' || loc.pathname === '/portal' || loc.pathname === '/checkin';
+  if (pub) return <Routes><Route path="/book" element={<Book />} /><Route path="/queue" element={<Queue />} /><Route path="/checkin" element={<CheckIn />} /><Route path="/wa" element={<WhatsAppBooking />} /><Route path="/portal" element={<Portal />} /></Routes>;
   if (!d.session) return <Login />;
 
   const nav = [
@@ -100,7 +101,7 @@ export default function App() {
           <a href="#/queue" target="_blank" rel="noreferrer"><Icon name="tv" /><span className="label">{t('Waiting-room screen')}</span></a>
           <a href="#/book" target="_blank" rel="noreferrer"><Icon name="link" /><span className="label">{t('Patient booking page')}</span></a>
         </nav>
-        <div className="foot">ClinicDesk Pro v3.12 · {t('portfolio demo')}<br />{t('All records are synthetic.')}</div>
+        <div className="foot">ClinicDesk Pro v3.13 · {t('portfolio demo')}<br />{t('All records are synthetic.')}</div>
       </aside>
       <main className="main">
         <div className="appbar no-print">

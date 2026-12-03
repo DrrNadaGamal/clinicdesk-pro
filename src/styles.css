@@ -263,3 +263,25 @@ html[dir=rtl] .wa-bub.bot{border-bottom-left-radius:12px;border-bottom-right-rad
 .pub-main p.tiny, .pub-main p.muted, .public .card p { text-align: start; hyphens: none; }
 
 .dictate-row{flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 2px}.dictate{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* v3.13 - self check-in and the smarter waiting-room screen */
+.selfcheck{display:grid;grid-template-columns:124px minmax(0,1fr);gap:14px;align-items:start}
+.selfcheck .qr{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px}
+.selfcheck p{margin:0 0 8px}
+@media (max-width:560px){.selfcheck{grid-template-columns:1fr;justify-items:center}.selfcheck p{text-align:start}}
+.q-tools{display:flex;align-items:center;gap:14px}
+.q-sound{display:inline-flex;align-items:center;gap:8px;background:#14303f;color:#cfe4ee;border:1px solid #24475a;border-radius:999px;padding:7px 14px;font-size:.85rem;cursor:pointer}
+.q-sound.on{background:#1d5b46;border-color:#2b7d61;color:#dcf7ea}
+.q-card.live{box-shadow:0 0 0 2px rgba(255,255,255,.06),0 0 40px -18px var(--c)}
+.q-card.live .big-no .no-in{animation:pulseNo 1.6s ease-in-out infinite}
+@keyframes pulseNo{0%,100%{opacity:1}50%{opacity:.55}}
+.q-foot{display:flex;gap:22px;align-items:center;justify-content:center;text-align:start}
+.q-foot .qr{background:#fff;border-radius:10px;padding:8px;flex:none}
+.q-foot b{display:block;color:#cfe4ee;font-size:1.05rem}
+.q-foot p{margin:4px 0 0;color:#5f8396;font-size:.82rem;max-width:560px}
+.qnum{font-size:5.4rem;font-weight:800;line-height:1;color:var(--primary-strong);margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.qnum-label{font-size:.8rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-top:14px}
+@media print{.q-sound{display:none}}
+/* check-in cards read as one centred block, like the booking confirmation */
+.public .card.done p{text-align:center}
+.public .card.done .qnum-label{text-align:center}
