@@ -56,7 +56,7 @@ React 18 + Vite, no UI library, hand-written SVG charts and dental chart. All da
 npm install
 npm run dev        # http://localhost:5173
 npm run build && npm run preview
-npm test           # 40 unit tests: invoice maths, installments, slot rules, messages, diagnosis groups, trends, lab flags, staff pay, WhatsApp parsing, examination card
+npm test           # 110 unit tests: invoice maths, installments, slot rules, messages, diagnosis groups, trends, lab flags, staff pay, WhatsApp parsing, examination card, self check-in rules and queue numbering
 ```
 
 Verified in a real browser (headless Chrome): online booking blocks the taken slot, staff confirm opens a prefilled WhatsApp link, installment payment, file upload and viewer, soft delete and restore, role restrictions, and creating an expense with the network switched off.
