@@ -18,6 +18,7 @@ import { checkRx, worstSeverity, SOURCES } from '../interactions.js';
 import { issueCode, revokeCode, codeState, PORTAL_DAYS } from '../portal.js';
 import Dictate from '../Dictate.jsx';
 import Packages from './Packages.jsx';
+import VisitReport from './VisitReport.jsx';
 import { appendText } from '../dictation.js';
 
 const MEASURES = ['Blood pressure (systolic)', 'Blood pressure (diastolic)', 'Fasting blood sugar', 'Random blood sugar', 'Visual acuity (right)', 'Visual acuity (left)', 'Heart rate', 'Temperature', 'Oxygen saturation', 'ABI (right)', 'ABI (left)', 'Creatinine', 'eGFR'];
@@ -221,7 +222,7 @@ export default function PatientFile() {
   const [tab, setTab] = useState(clin ? 'overview' : bill ? 'billing' : 'overview');
   const [visitForm, setVisitForm] = useState(null); const [rx, setRx] = useState(null);
   const issueRx = async (vv) => { await save('visits', { ...vv, issued: { at: Date.now(), by: d.session?.name, rx: (vv.rx || []).map((r) => ({ ...r })), advice: vv.advice || '', diagnosis: vv.diagnosis || '', icd: vv.icd || [] } }); log('prescription copy kept', 'visit', vv.id); };
-  const [inv, setInv] = useState(null); const [editing, setEditing] = useState(false);
+  const [inv, setInv] = useState(null); const [editing, setEditing] = useState(false); const [report, setReport] = useState(null);
   useEffect(() => { setTab(clin ? 'overview' : bill ? 'billing' : 'overview'); }, [id]); // eslint-disable-line
   if (!p || p.deleted) return <Empty>{t('Patient not found.')} <Link to="/patients">{t('Back to patients')}</Link></Empty>;
   const visits = d.visits.filter((v) => v.patientId === id && !v.deleted).sort((a, b) => b.date.localeCompare(a.date));
@@ -261,6 +262,7 @@ export default function PatientFile() {
                   {(v.rx || []).length > 0 && <div className="rx-chips">{v.rx.map((r, i) => <span key={i} className="chip2" dir="ltr">{r.name}</span>)}</div>}
                   {v.issued && <small className="sub">{t('Prescription copy kept')} · {date(new Date(v.issued.at).toISOString().slice(0, 10))}</small>}
                   <div className="row-gap">{(v.rx || []).length > 0 && <button className="btn sm" onClick={() => setRx(v)}><Icon name="print" size={14} /> {t('Prescription')}</button>}
+                    {clin && <button className="btn sm" onClick={() => setReport(v)}><Icon name="log" size={13} /> {t('Visit report')}</button>}
                     {can('clinical.edit') && <button className="btn sm" onClick={() => setVisitForm(v)}>{t('Edit')}</button>}
                     {can('clinical.edit') && <button className="btn sm danger-o" onClick={() => softDelete('visits', v, `${p.name}: ${v.diagnosis}`)}><Icon name="trash" size={13} /></button>}</div>
                 </div></li>))}</ul>
@@ -307,6 +309,7 @@ export default function PatientFile() {
       {rx && <PrescriptionModal visit={d.visits.find((x) => x.id === rx.id) || rx} patient={p} doctor={doc(rx.doctorId)} clinic={d.settings.clinic} onClose={() => setRx(null)} onIssue={can('clinical.edit') ? (vv) => issueRx(vv) : undefined} />}
       {inv && <InvoiceModal invoiceId={inv === 'new' ? null : inv} patientId={p.id} onClose={() => setInv(null)} />}
       {editing && <PatientForm patient={p} onClose={() => setEditing(false)} />}
+      {report && <VisitReport patient={p} visit={report} doctor={doc(report.doctorId)} clinic={d.settings.clinic} visits={d.visits.filter((x) => x.patientId === p.id && !x.deleted)} appointments={d.appointments.filter((x) => x.patientId === p.id && !x.deleted)} onClose={() => setReport(null)} />}
     </>
   );
 }

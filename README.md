@@ -48,6 +48,18 @@ An offline-first, bilingual (English and Arabic, right to left) clinic managemen
 
 More captures are in [`docs/`](docs): appointments board, installments, team permissions, waiting-room screen, X-ray viewer, offline mode.
 
+## What v3.14 adds (marketing, attendance, the visit report)
+
+Built after a competitor ad (Cliniqoza, an Egyptian clinic app) listed nine modules this build did not cover in one place. Three of them were real gaps and are now in, additively; nothing about the existing pages changed.
+
+- **Visit report** (`src/visitreport.js`, `src/pages/VisitReport.jsx`): one button on any visit in the patient timeline writes a full medical report from what the clinic already recorded — patient, visit, complaint, history and recorded diagnoses, the structured examination with its vitals and abnormal findings, measurements, the assessment with its ICD-10 codes, the plan, and the next appointment. It prints on the clinic letterhead area or saves as PDF, in Arabic or English.
+- **Checks before signing** — the part that earns the "AI" claim honestly. The same screen flags, before the doctor signs: vitals outside the adult reference range, every drug interaction and allergy clash from the existing checker (a penicillin allergy against a prescribed amoxicillin shows in red), three or more visits in fourteen days, a child under five with no weight, a missing diagnosis, an empty plan, and a patient with no follow-up booked. It is a deterministic engine over the record: no model, no cloud call, no text sent anywhere. The report says so in its own footer, and the doctor reads, edits and signs it.
+- **Marketing & growth** (`src/recall.js`, `src/pages/Growth.jsx`): recall lists built from the clinic's own appointments and visits — lapsed patients (no visit in six months), patients who missed an appointment and did not come back, prepaid packages with sessions left, repeat patients, and files opened this month with no visit yet. Plus where patients come from (the arrival field on each file, falling back to the booking source), new patients per month, repeat rate and no-show rate. Each list exports to CSV, and a campaign screen writes the message for each patient from the clinic name, the patient name and their own doctor, then opens WhatsApp. "Prepared" means the app wrote the message and logged it; it never sends by itself.
+- **Attendance** (`src/attendance.js`, `src/pages/Attendance.jsx`): clock in and out per person per day against the clinic shift and its grace period, late minutes, overtime, a month sheet with present, late, leave and absent days, and a CSV. A working day with no clock-in and no approved leave counts as absent; today is not counted until it is over. The shift times live in Settings. This is not payroll and not a fingerprint device: a person records their own time.
+- Twenty new unit tests (`test/recall.test.js`, `test/attendance.test.js`, `test/report.test.js`) and a browser test (`test/v34-e2e.mjs`) that clocks a staff member in, prepares a campaign message and opens a visit report.
+
+Honest limits for the three: the report engine uses general adult ranges, not age- or pregnancy-specific ones, and its checks are cues for the doctor, not decisions. The interaction list is still the starter list described above. Recall lists only know what the clinic recorded — a patient treated elsewhere looks lapsed here. Campaign messages open WhatsApp for a person to send; there is no bulk sender and no delivery report. Attendance trusts the device clock and does not stop someone clocking in for a colleague.
+
 ## How it is built
 
 React 18 + Vite, no UI library, hand-written SVG charts and dental chart. All data lives in the browser's IndexedDB behind a tiny store with a permission check on writes; a `BroadcastChannel` keeps other open tabs in sync (this is how the waiting-room screen updates). A service worker with a build-time precache manifest provides offline use. The interface is translated through a plain dictionary with `dir="rtl"` switching.
@@ -56,7 +68,7 @@ React 18 + Vite, no UI library, hand-written SVG charts and dental chart. All da
 npm install
 npm run dev        # http://localhost:5173
 npm run build && npm run preview
-npm test           # 110 unit tests: invoice maths, installments, slot rules, messages, diagnosis groups, trends, lab flags, staff pay, WhatsApp parsing, examination card, self check-in rules and queue numbering
+npm test           # 130 unit tests: invoice maths, installments, slot rules, messages, diagnosis groups, trends, lab flags, staff pay, WhatsApp parsing, examination card, self check-in rules and queue numbering
 ```
 
 Verified in a real browser (headless Chrome): online booking blocks the taken slot, staff confirm opens a prefilled WhatsApp link, installment payment, file upload and viewer, soft delete and restore, role restrictions, and creating an expense with the network switched off.

@@ -285,3 +285,31 @@ html[dir=rtl] .wa-bub.bot{border-bottom-left-radius:12px;border-bottom-right-rad
 /* check-in cards read as one centred block, like the booking confirmation */
 .public .card.done p{text-align:center}
 .public .card.done .qnum-label{text-align:center}
+
+/* v3.14: growth, attendance and the visit report */
+.bar-row{display:flex;align-items:center;gap:10px;margin:7px 0}
+.bar-row .nm{flex:0 0 132px;font-weight:600;font-size:.88rem}
+.bar-row .bar{flex:1;height:10px;background:var(--primary-soft);border-radius:6px;overflow:hidden}
+.bar-row .bar>i{display:block;height:100%;background:var(--primary)}
+.bar-row .val{flex:0 0 84px;text-align:end;font-variant-numeric:tabular-nums;font-size:.84rem;color:var(--ink-soft)}
+.msg-cell{max-width:380px;font-size:.86rem;color:var(--ink-soft)}
+.preview{background:var(--primary-soft);border-radius:12px;padding:12px 14px;margin:10px 0}
+.preview p{margin:.4rem 0 0;line-height:1.55;font-size:.92rem}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.att-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-bottom:16px}
+.att-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;display:flex;flex-direction:column;gap:7px;box-shadow:var(--shadow)}
+.att-card.me{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-soft),var(--shadow)}
+.att-card h3{font-size:1rem;line-height:1.3;min-width:0}
+.att-card .card-h{align-items:center;flex-wrap:nowrap}
+.att-card .tag{white-space:nowrap;flex:0 0 auto}
+.att-times{display:flex;gap:14px;font-variant-numeric:tabular-nums;font-size:.86rem;color:var(--muted);flex-wrap:wrap}
+.att-times b{display:block;font-size:1.05rem;color:var(--ink)}
+.report-sec{margin:12px 0}
+.report-sec h4{margin:0 0 4px;font-size:.8rem;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+html[dir=rtl] .report-sec h4{text-transform:none;letter-spacing:0}
+.report-sec ul{margin:0;padding-inline-start:18px;line-height:1.6}
+.flag-list{margin:6px 0 0;padding-inline-start:18px}
+.flag{line-height:1.5}
+.flag.danger{color:var(--danger);font-weight:600}
+.flag.warn{color:var(--warn);font-weight:600}
+.flag.info{color:var(--ink-soft)}

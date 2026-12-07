@@ -5,7 +5,7 @@ import { uid } from './util.js';
 import { stamp, readCloud, writeCloud, deviceId, pendingChanges, mergeIncoming, api } from './sync.js';
 
 const DB_NAME = 'clinicdesk-pro';
-export const STORES = ['patients', 'doctors', 'appointments', 'visits', 'invoices', 'expenses', 'attachments', 'dental', 'procedures', 'vascular', 'vaccinations', 'growth', 'activity', 'outbox', 'waLeads', 'labOrders', 'stock', 'stockMoves', 'staff', 'leave', 'packages', 'treasury', 'settings'];
+export const STORES = ['patients', 'doctors', 'appointments', 'visits', 'invoices', 'expenses', 'attachments', 'dental', 'procedures', 'vascular', 'vaccinations', 'growth', 'activity', 'outbox', 'waLeads', 'labOrders', 'stock', 'stockMoves', 'staff', 'leave', 'packages', 'treasury', 'attendance', 'settings'];
 let db = null;
 const savedBranch = typeof localStorage !== 'undefined' ? localStorage.getItem('cdp-branch') || '' : '';
 let state = { ready: false, session: null, branch: savedBranch };
@@ -26,7 +26,7 @@ export const activeBranch = () => state.branch || '';
 
 function openDB() {
   return new Promise((res, rej) => {
-    const r = indexedDB.open(DB_NAME, 7);
+    const r = indexedDB.open(DB_NAME, 8);
     r.onupgradeneeded = () => { const d = r.result; [...STORES, 'blobs'].forEach((s) => { if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: 'id' }); }); };
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);

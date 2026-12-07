@@ -93,6 +93,7 @@ export async function seed({ save, putBlob, bulk }) {
     id: 'main', version: 2,
     clinic: { name: 'Sunrise Family Clinic', nameAr: 'عيادة الشروق للأسرة', tagline: 'Pediatrics · Dentistry · Dermatology · Internal Medicine', taglineAr: 'أطفال · أسنان · جلدية · باطنة', phone: '+20 2 0000 0000', address: '12 Example Street, Cairo (demo address)', addressAr: '١٢ شارع المثال، القاهرة (عنوان تجريبي)' },
     users: USERS, perms: DEFAULT_PERMS, lang: 'en',
+    attendance: { start: '09:00', end: '17:00', grace: 10 },
   }, { pub: true });
   await bulk('doctors', DOCTORS);
 
@@ -101,7 +102,7 @@ export async function seed({ save, putBlob, bulk }) {
   for (let i = 0; i < 48; i++) {
     const child = i % 3 === 0;
     const by = new Date().getFullYear() - (child ? 2 + Math.floor(R() * 10) : 18 + Math.floor(R() * 52));
-    const p = { id: `p${i + 1}`, fileNo: `CD-${String(1001 + i)}`, name: `${pick(FIRST)} ${pick(LAST)}`, birth: `${by}-${pad(1 + Math.floor(R() * 12))}-${pad(1 + Math.floor(R() * 27))}`, sex: i % 2 ? 'F' : 'M', phone: `+20 10 0000 ${String(1000 + i * 7).slice(-4)}`, allergies: R() < 0.15 ? 'Penicillin' : '', createdAt: Date.now() - Math.floor(R() * 200) * 86400000, child };
+    const p = { id: `p${i + 1}`, fileNo: `CD-${String(1001 + i)}`, name: `${pick(FIRST)} ${pick(LAST)}`, birth: `${by}-${pad(1 + Math.floor(R() * 12))}-${pad(1 + Math.floor(R() * 27))}`, sex: i % 2 ? 'F' : 'M', phone: `+20 10 0000 ${String(1000 + i * 7).slice(-4)}`, allergies: R() < 0.15 ? 'Penicillin' : '', createdAt: Date.now() - Math.floor(R() * 200) * 86400000, source: pick(['walk-in', 'walk-in', 'referral', 'online', 'insurance']), child };
     patients.push(p);
   }
   // make the very first patients readable demo stars
@@ -210,6 +211,38 @@ export async function seed({ save, putBlob, bulk }) {
   // synthetic national IDs for the named demo patients (14 digits, made up for the demo)
   ['29801011234567', '29505129876543', '29111015566778', '29903214455667', '28807073344556', '28502182233445'].forEach((nidv, i) => { if (patients[i]) patients[i].nationalId = nidv; });
   patients[0].allergies = 'Peanuts';
+  // v3.14: patients whose story feeds the growth page - some who came once and drifted away,
+  // some who registered this month and have not been seen yet, and prepaid packages with sessions left.
+  const drifted = [
+    ['Rania Adel', 'F', 33, 'online', 300, 'Iron deficiency anaemia'],
+    ['Hossam Zaki', 'M', 45, 'referral', 280, 'Essential hypertension'],
+    ['Nada Fouad', 'F', 29, 'walk-in', 260, 'Allergic rhinitis'],
+    ['Sherif Kamal', 'M', 51, 'insurance', 240, 'Type 2 diabetes'],
+    ['Aya Mostafa', 'F', 36, 'online', 230, 'Migraine'],
+    ['Tamer Hosny', 'M', 40, 'referral', 210, 'Gastritis'],
+    ['Reem Samir', 'F', 27, 'walk-in', 195, 'Acne vulgaris'],
+  ];
+  drifted.forEach(([name, sex, age, source, days, dx], i) => {
+    const id = `p${patients.length + 1}`;
+    patients.push({ id, fileNo: `CD-${1051 + i}`, name, birth: `${new Date().getFullYear() - age}-0${(i % 9) + 1}-1${i % 9}`, sex, phone: `+20 11 0000 6${String(100 + i).slice(-3)}`, allergies: '', createdAt: Date.now() - (days + 12) * 86400000, source });
+    visits.push({ id: `vg${i}`, patientId: id, doctorId: i % 2 ? 'd4' : 'd1', date: addDays(T, -days), complaint: dx, diagnosis: dx, notes: 'Seen once; advised follow-up.', rx: [] });
+  });
+  [['Malak Nabil', 'F', 24, 'online', 18], ['Ziad Amin', 'M', 31, 'walk-in', 14], ['Habiba Tarek', 'F', 22, 'referral', 11], ['Yehia Sabry', 'M', 38, 'online', 8], ['Farida Adel', 'F', 30, 'insurance', 5], ['Omar Shawky', 'M', 26, 'walk-in', 2]].forEach(([name, sex, age, source, days], i) => {
+    patients.push({ id: `p${patients.length + 1}`, fileNo: `CD-${1061 + i}`, name, birth: `${new Date().getFullYear() - age}-0${(i % 9) + 1}-2${i % 9}`, sex, phone: `+20 12 0000 7${String(100 + i).slice(-3)}`, allergies: '', createdAt: Date.now() - days * 86400000, source });
+  });
+  // one patient written to show the visit report's checks doing their job: a recorded penicillin allergy,
+  // a prescription that clashes with it, and vitals out of range.
+  patients.push({ id: 'p70', fileNo: 'CD-1070', name: 'Mariam Sobhy', birth: `${new Date().getFullYear() - 34}-06-18`, sex: 'F', phone: '+20 10 0000 7070', allergies: 'Penicillin', createdAt: Date.now() - 40 * 86400000, source: 'online' });
+  visits.push({ id: 'vs70', patientId: 'p70', doctorId: 'd4', date: addDays(T, -2), complaint: 'Fever and sore throat for three days', diagnosis: 'Acute pharyngitis', notes: 'Throat red with exudate; chest clear.', advice: 'Fluids, rest, and paracetamol if the fever is high. Return if it lasts more than three days.',
+    exam: { template: 'general', vitals: { sys: 105, dia: 68, pulse: 112, temp: 38.9, spo2: 96 }, f: { Chest: 'n', Heart: 'n', Abdomen: 'n', 'Lymph nodes': 'a' }, note: 'Tender cervical lymph nodes on both sides.' },
+    rx: [{ name: 'Amoxicillin 250mg', dose: '1 tab', freq: 'every 8 hours', days: 7 }], icd: ['J02.9'] });
+
+  await bulk('packages', [
+    { id: 'pk1', patientId: 'p4', name: 'Physiotherapy · 10 sessions', nameAr: 'علاج طبيعي · ١٠ جلسات', sessions: 10, used: 6, price: 6000, start: addDays(T, -70), expires: addDays(T, 60), note: '', log: [] },
+    { id: 'pk2', patientId: 'p6', name: 'Dermatology · 6 sessions', nameAr: 'جلدية · ٦ جلسات', sessions: 6, used: 4, price: 4200, start: addDays(T, -50), expires: addDays(T, 80), note: '', log: [] },
+    { id: 'pk3', patientId: 'p2', name: 'Dental follow-ups · 4 visits', nameAr: 'متابعة أسنان · ٤ زيارات', sessions: 4, used: 1, price: 2400, start: addDays(T, -30), expires: addDays(T, 120), note: '', log: [] },
+  ]);
+
   await bulk('patients', patients.map(({ child, ...rest }) => rest));
   await bulk('appointments', appts); await bulk('visits', visits); await bulk('invoices', invoices);
 
@@ -280,6 +313,33 @@ export async function seed({ save, putBlob, bulk }) {
     }
   }
   await bulk('growth', growthRows); await bulk('vaccinations', vaxRows);
+
+  // v3.14: the people who work here and their attendance for the last three weeks,
+  // so the attendance page and the growth page open on real records instead of zeros.
+  const STAFF = [
+    { id: 'st1', name: 'Hana Mostafa', role: 'Receptionist', phone: '+20 10 0000 3001', hired: addDays(T, -420), salary: 9000, status: 'active', note: '' },
+    { id: 'st2', name: 'Mariam Fouad', role: 'Nurse', phone: '+20 10 0000 3002', hired: addDays(T, -260), salary: 11000, status: 'active', note: '' },
+    { id: 'st3', name: 'Tarek Salah', role: 'Accountant', phone: '+20 10 0000 3003', hired: addDays(T, -700), salary: 14000, status: 'active', note: '' },
+    { id: 'st4', name: 'Ahmed Sobhy', role: 'Lab technician', phone: '+20 10 0000 3004', hired: addDays(T, -150), salary: 10000, status: 'active', note: '' },
+    { id: 'st5', name: 'Sabah Ali', role: 'Cleaner', phone: '+20 10 0000 3005', hired: addDays(T, -900), salary: 6000, status: 'active', note: '' },
+  ];
+  await bulk('staff', STAFF);
+  const hm = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+  const att = [];
+  for (let off = -21; off <= 0; off++) {
+    const date = addDays(T, off);
+    if (new Date(date + 'T12:00:00').getDay() === 5) continue; // Friday, the clinic is closed
+    STAFF.forEach((st, i) => {
+      const roll = R();
+      if (off === 0 && i > 1) return; // only two have arrived so far today
+      if (roll < 0.05 && off < 0) return; // a day off with no record
+      const inMin = 9 * 60 + (roll < 0.18 ? 9 + Math.floor(R() * 36) : R() < 0.5 ? -7 - Math.floor(R() * 6) : Math.floor(R() * 6));
+      const stillIn = off === 0 && i < 2;
+      const outMin = 17 * 60 + (R() < 0.3 ? 10 + Math.floor(R() * 60) : Math.floor(R() * 8));
+      att.push({ id: `att-${st.id}-${date}`, staffId: st.id, date, in: hm(inMin), out: stillIn ? '' : hm(outMin), lateMin: Math.max(0, inMin - (9 * 60 + 10)), overtimeMin: stillIn ? 0 : Math.max(0, outMin - 17 * 60), by: 'System' });
+    });
+  }
+  await bulk('attendance', att);
 
   await save('activity', { ts: Date.now() - 600000, user: 'System', role: 'system', action: 'demo data created', entity: 'system', label: 'synthetic clinic' }, { pub: true });
 }

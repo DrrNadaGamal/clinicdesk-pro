@@ -10,6 +10,8 @@ import Pharmacy from './pages/Pharmacy.jsx';
 import Charges from './pages/Charges.jsx';
 import Claims from './pages/Claims.jsx';
 import HR from './pages/HR.jsx';
+import Attendance from './pages/Attendance.jsx';
+import Growth from './pages/Growth.jsx';
 import Patients from './pages/Patients.jsx';
 import Groups from './pages/Groups.jsx';
 import PatientFile from './pages/PatientFile.jsx';
@@ -76,6 +78,7 @@ export default function App() {
     can('patients.view') && ['/patients', 'Patients', 'users'],
     can('clinical.view') && ['/groups', 'Diagnosis groups', 'chart'],
     can('appointments.manage') && ['/appointments', 'Appointments', 'cal'],
+    can('patients.view') && ['/growth', 'Marketing & growth', 'chart'],
     can('appointments.manage') && ['/notify', 'Messages', 'bell'],
     (can('billing.view') || can('billing.edit')) && ['/charges', 'Charges', 'receipt'],
     can('clinical.view') && ['/lab', 'Lab', 'chart'],
@@ -84,6 +87,7 @@ export default function App() {
     (can('billing.view') || can('billing.edit')) && ['/claims', 'Claims', 'receipt'],
     can('team.manage') && ['/staff', 'Staff & commission', 'users'],
     can('team.manage') && ['/hr', 'HR', 'users'],
+    can('team.manage') && ['/attendance', 'Attendance', 'clock'],
     can('team.manage') && ['/team', 'Team & permissions', 'shield'],
     can('trash.manage') && ['/trash', 'Recycle bin', 'trash'],
     can('log.view') && ['/log', 'Activity log', 'log'],
@@ -101,7 +105,7 @@ export default function App() {
           <a href="#/queue" target="_blank" rel="noreferrer"><Icon name="tv" /><span className="label">{t('Waiting-room screen')}</span></a>
           <a href="#/book" target="_blank" rel="noreferrer"><Icon name="link" /><span className="label">{t('Patient booking page')}</span></a>
         </nav>
-        <div className="foot">ClinicDesk Pro v3.13 · {t('portfolio demo')}<br />{t('All records are synthetic.')}</div>
+        <div className="foot">ClinicDesk Pro v3.14 · {t('portfolio demo')}<br />{t('All records are synthetic.')}</div>
       </aside>
       <main className="main">
         <div className="appbar no-print">
@@ -132,6 +136,8 @@ export default function App() {
           <Route path="/pharmacy" element={(can('clinical.edit') || can('appointments.manage')) ? <Pharmacy /> : <Navigate to="/" replace />} />
           <Route path="/staff" element={guard('team.manage', <Staff />)} />
           <Route path="/hr" element={guard('team.manage', <HR />)} />
+          <Route path="/attendance" element={guard('team.manage', <Attendance />)} />
+          <Route path="/growth" element={guard('patients.view', <Growth />)} />
           <Route path="/team" element={guard('team.manage', <Team />)} />
           <Route path="/trash" element={guard('trash.manage', <Trash />)} />
           <Route path="/log" element={guard('log.view', <ActivityLog />)} />
