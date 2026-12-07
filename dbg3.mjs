@@ -1,0 +1,18 @@
+import puppeteer from 'puppeteer-core';
+const B='http://localhost:4173';
+const br=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox'],headless:'new'});
+const p=await br.newPage(); await p.setViewport({width:1366,height:900});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const first=()=>p.evaluate(()=>{const r=document.querySelector('table.tbl tbody tr'); return r?r.innerText.replace(/\n/g,' '):'none'});
+await p.goto(B+'/#/',{waitUntil:'networkidle0'}); await sleep(4500);
+await p.evaluate(()=>{const e=[...document.querySelectorAll('button,a')].find(x=>x.textContent.includes('Nada Gamal')); if(e)e.click();}); await sleep(1800);
+await p.evaluate(()=>{location.hash='#/patients'}); await sleep(1500);
+console.log('page1 first row:', await first());
+await p.click('.pager button:last-child'); await sleep(900);
+console.log('page2 first row:', await first());
+await p.click('.pager button:first-child'); await sleep(900);
+console.log('back page1:', await first());
+await p.click('input.search'); await p.keyboard.type('Zaki',{delay:90}); await sleep(1200);
+console.log('after typing Zaki:', await first(), '| value:', await p.evaluate(()=>document.querySelector('input.search').value));
+console.log('empty state:', await p.evaluate(()=>document.body.innerText.includes('No patients match')));
+await br.close();

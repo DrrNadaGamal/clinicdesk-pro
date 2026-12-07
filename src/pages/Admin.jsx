@@ -3,6 +3,7 @@ import { useData, save, patchSettings, restore, hardDelete, can, log, PERMS, wip
 import { useT } from '../i18n.jsx';
 import { Icon, Avatar, Empty, Field, Modal } from '../ui.jsx';
 import { uid } from '../util.js';
+import { SiteSettings } from './Site.jsx';
 
 const PERM_LABEL = {
   'patients.view': 'See patient list and basic details', 'patients.edit': 'Add and edit patients', 'clinical.view': 'See medical notes, prescriptions, dental chart, X-rays',
@@ -136,6 +137,7 @@ export function Settings() {
         </tbody></table>
         <div className="row-gap"><button className="btn" onClick={() => setBranches([...branches, { id: uid('br'), name: '', address: '', phone: '' }])}>{t('Add branch')}</button>
           <button className="btn primary" onClick={async () => { await patchSettings({ branches: branches.filter((b) => b.name.trim()) }); log('branches changed', 'settings', String(branches.length)); setBranchesSaved(true); }}>{t('Save')}</button>{branchesSaved && <span className="ok-s">{t('Saved')}</span>}</div></section>
+      <SiteSettings />
       <section className="card"><div className="card-h"><h2>{t('Your data')}</h2></div>
         <p className="muted">{t('All data lives in this browser only. Export a backup, or reset the demo to its original synthetic data.')}</p>
         <div className="row-gap"><button className="btn" onClick={exportJSON}>{t('Export backup (JSON)')}</button>

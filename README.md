@@ -164,3 +164,17 @@ Built after a commercial clinic-system ad (patient files, appointments, prescrip
 - **Messages carry the same link.** The confirmation and reminder texts add one line with the check-in link, in Arabic or English, so a patient who never scans the QR can still check in from the message.
 - **Reception still works the old way.** The "Check in by booking reference" box accepts a typed reference, the old `CLINICDESK:` text, or the full check-in URL, so a USB barcode scanner that types into the box keeps working. The dashboard also has a "Patient self check-in" card with the QR to print and put at the entrance, and a link to open the page.
 - Limits, honestly: the check-in page and the clinic app share data only when they are open in the same browser, unless cloud sync (v3.3) is connected to a server. There is no SMS fallback if the patient has no smartphone, and a QR photographed from someone else's message can check that booking in (the reference is the only secret). Nothing here verifies who is holding the phone.
+
+
+## v3.15 - the clinic's own website (a booking funnel, not just a form)
+
+Cliniqoza's rival angle was a per-clinic website that books straight into the system. This adds that:
+
+- **`/#/site` - the clinic website.** Logo, headline, about, next free times, doctors and hours, services with prices, address and map link, all in Arabic and English. Every block reads the clinic's own records, so it cannot drift from the diary.
+- **Settings -> Your clinic website.** Slug, own domain, headline and about in both languages, accent colour, logo upload, prices on/off, published on/off, and the link plus a QR code ready for a poster or a receipt.
+- **Booking that lands in the system.** With auto-confirm on, a booking from the site arrives as a *scheduled* appointment (not a request), matched to an existing patient by phone number, and a new patient file is opened when the number is new. The source shows as "online" on the appointment and in Marketing & growth.
+- **The site hands off to the booking form** with the doctor and the day already chosen, so the patient fills a name and a phone number.
+
+Code: `src/site.js` (rules: slug, defaults, service menu, next free times, file numbers), `src/pages/Site.jsx` (the page and the editor). Tests: `test/site.test.js` (8 unit tests) and `test/v315-e2e.mjs` (19 browser checks: site renders, a free time opens the booking on that doctor, the booking is confirmed on the spot, it appears in the diary, the patient count goes up by one, Arabic RTL).
+
+Honest limits: the site, the booking and the clinic app share one browser store in this demo, so the "public" site is only public in the sense that it needs no login. A real clinic would host it on its own domain with a server behind it; the slug and domain fields are placeholders for that.

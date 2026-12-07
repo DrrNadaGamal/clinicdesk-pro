@@ -806,3 +806,57 @@ Object.assign(AR, {
   "Print / save as PDF": "اطبع / احفظ PDF",
   "Checks before signing": "فحوصات قبل التوقيع",
 });
+
+// ---- v3.15: the clinic's own website ----
+Object.assign(AR, {
+  'Clinic website': 'موقع العيادة',
+  'Open the clinic website': 'افتح موقع العيادة',
+  'Your clinic website': 'موقع عيادتك',
+  'This is the page a patient lands on from Google, Instagram or a QR poster. Everything on it comes from the fields below, and the booking button feeds the clinic diary.':
+    'دي الصفحة اللي المريض بيوصلها من جوجل أو إنستجرام أو كود QR. كل حاجة فيها بتتكتب من الحقول اللي تحت، وزرار الحجز بيدخل على جدول العيادة.',
+  'Web address (slug)': 'عنوان الموقع (الرابط)',
+  'Your own domain (optional)': 'الدومين بتاعك (اختياري)',
+  'Headline (English)': 'العنوان الرئيسي (إنجليزي)',
+  'Headline (Arabic)': 'العنوان الرئيسي (عربي)',
+  'About (English)': 'نبذة (إنجليزي)',
+  'About (Arabic)': 'نبذة (عربي)',
+  'Accent colour': 'اللون الأساسي',
+  'Map link (optional)': 'رابط الخريطة (اختياري)',
+  'Logo': 'اللوجو',
+  'Site is published': 'الموقع منشور',
+  'Show prices on the site': 'اعرض الأسعار على الموقع',
+  'Confirm online bookings automatically': 'أكد الحجوزات الأونلاين تلقائيًا',
+  'A booking arrives as a confirmed appointment, matched to the patient by phone number, and a new file is opened when the number is new.':
+    'الحجز بيوصل ميعاد مؤكد، ومتطابق مع المريض برقم الموبايل، ولو الرقم جديد بيتفتح له ملف جديد.',
+  'A booking arrives as a request the clinic confirms from the appointments screen.':
+    'الحجز بيوصل كطلب، والعيادة بتأكده من شاشة المواعيد.',
+  'Copy website link': 'انسخ رابط الموقع',
+  'Open the website': 'افتح الموقع',
+  'Print this code on a poster or a receipt. Scanning it opens the site, not just a booking form.':
+    'اطبع الكود ده على بوستر أو إيصال. اللي بيمسحه بيفتح الموقع، مش فورم حجز بس.',
+  'Book an appointment': 'احجز ميعاد',
+  'No account, no forms to print. Your booking goes straight into the clinic diary.':
+    'من غير حساب ومن غير ورق. حجزك بيدخل جدول العيادة على طول.',
+  'Next free times': 'أقرب مواعيد فاضية',
+  'No free times in the next week. Please call the clinic.': 'مفيش مواعيد فاضية الأسبوع الجاي. كلم العيادة.',
+  'Doctors and hours': 'الدكاترة والمواعيد',
+  'Book with this doctor': 'احجز مع الدكتور ده',
+  'Services': 'الخدمات',
+  'doctors': 'دكاترة',
+  'doctor': 'دكتور',
+  'Prices are given at the clinic.': 'الأسعار بتتحدد في العيادة.',
+  'Find us': 'مكاننا',
+  'Open in Maps': 'افتح في الخرايط',
+  'Clinic sign-in': 'دخول العيادة',
+  'Booking page': 'صفحة الحجز',
+  'Turn number': 'رقم الدور',
+  'Book': 'احجز',
+  'Demo: this site, the booking and the clinic app share one browser store. A real clinic would host it on its own domain.':
+    'ديمو: الموقع والحجز وتطبيق العيادة بيشاركوا نفس المتصفح. العيادة الحقيقية بتحطه على الدومين بتاعها.',
+  'Appointment booked': 'الميعاد اتحجز',
+  'It is in the clinic diary now, so the doctor sees your name today.': 'بقى في جدول العيادة، والدكتور بيشوف اسمك النهاردة.',
+  'We matched your phone number to your file at the clinic.': 'لقينا ملفك في العيادة من رقم الموبايل.',
+  'Your file at the clinic': 'رقم ملفك في العيادة',
+  'Book this appointment': 'احجز الميعاد ده',
+  'Scan this code when you arrive to check yourself in, or show it at reception.': 'امسح الكود ده لما توصل تسجل حضورك، أو وريه في الاستقبال.',
+});

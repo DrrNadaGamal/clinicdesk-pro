@@ -313,3 +313,30 @@ html[dir=rtl] .report-sec h4{text-transform:none;letter-spacing:0}
 .flag.danger{color:var(--danger);font-weight:600}
 .flag.warn{color:var(--warn);font-weight:600}
 .flag.info{color:var(--ink-soft)}
+
+
+/* ---- v3.15: the clinic's own website ---- */
+.site{--accent:#0e7c7b}
+.site .pub-head,.site-main{max-width:860px}
+.site-logo{width:44px;height:44px;object-fit:contain;border-radius:10px;background:#fff;padding:4px}
+.site-hero{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 62%,#0b2b2a));color:#fff;border-radius:18px;padding:26px 22px;margin:6px 0 16px}
+.site-hero h1{font-size:1.9rem;line-height:1.25;margin:0 0 10px}
+.site-hero p{color:#eaf6f5;margin:0 0 14px;max-width:54ch}
+.site-hero .tiny{color:#cfe8e6;margin:12px 0 0}
+.site-hero .btn{background:#fff;color:var(--accent);border-color:#fff}
+.site-hero .btn.primary{background:#0b2b2a;color:#fff;border-color:#0b2b2a}
+.site-next{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.site-slot{display:flex;flex-direction:column;gap:2px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff;text-decoration:none;color:inherit}
+.site-slot b{font-size:1.15rem}
+.site-slot small,.site-slot span{color:var(--muted);font-size:.78rem}
+.site-slot em{font-style:normal;font-size:.72rem;color:var(--accent);font-weight:700}
+.site-slot:hover{border-color:var(--accent)}
+.site-docs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.site-doc{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--line);border-top:3px solid var(--c);border-radius:12px;background:#fff}
+.site-doc b{font-size:.95rem}
+.site-doc small{color:var(--muted);font-size:.78rem}
+.site-doc .btn{align-self:flex-start;margin-top:4px}
+.site-menu td{padding:8px 10px}
+.site-toggles{flex-wrap:wrap;gap:14px;margin:10px 0 6px}
+.site-toggles .check{display:flex;align-items:center;gap:7px;font-size:.9rem}
+.site-share{display:flex;gap:14px;align-items:center;margin-top:14px;flex-wrap:wrap}

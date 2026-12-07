@@ -7,10 +7,15 @@ import { Icon, Badge, Avatar, QR } from '../ui.jsx';
 import { today, addDays, freeSlots, isWorkingDay, uid, waLink, timeToMin, minToTime, checkInLink, checkInPage, checkInState, nextQueueNo, aheadOf } from '../util.js';
 import { SERVICES } from '../seed.js';
 import { newRef } from './Appointments.jsx';
+import { siteOf, nextFileNo } from '../site.js';
+import { patientByPhone } from '../portal.js';
 
 export function Book() {
   const d = useData(); const { t, lang, pick, day, date: fdate } = useT(); const clinic = d.settings.clinic;
-  const [doctorId, setDoctorId] = useState(null); const [service, setService] = useState(null); const [date, setDate] = useState(null); const [time, setTime] = useState(null);
+  const site = siteOf(d.settings);
+  const [sp] = useSearchParams();
+  const presetDoc = sp.get('d'); const presetDate = sp.get('date');
+  const [doctorId, setDoctorId] = useState(d.doctors.some((x) => x.id === presetDoc) ? presetDoc : null); const [service, setService] = useState(() => (d.doctors.find((x) => x.id === presetDoc)?.services || [])[0] || null); const [date, setDate] = useState(presetDate || null); const [time, setTime] = useState(null);
   const [name, setName] = useState(''); const [phone, setPhone] = useState(''); const [err, setErr] = useState(''); const [done, setDone] = useState(null);
   const [q, setQ] = useState({ ref: '', phone: '' }); const [found, setFound] = useState(undefined);
   const [spec, setSpec] = useState('all');
@@ -33,8 +38,11 @@ export function Book() {
     if (!/^\+?[\d\s-]{8,}$/.test(phone)) return setErr(t('Enter a valid phone number.'));
     if (!isTurn && !freeSlots(doc, date, d.appointments).includes(time)) { setTime(null); return setErr(t('That time was just taken. Please pick another.')); }
     if (isTurn && turn?.full) return setErr(t('This day is full. Please pick another day.'));
-    const a = await save('appointments', { id: uid('a'), ref: newRef(), patientId: null, guest: { name: name.trim(), phone: phone.trim() }, doctorId, date, time, service, status: 'pending', source: 'online', bookingType: isTurn ? 'turn' : 'slot', turnNo: isTurn ? turn.no : null, createdAt: Date.now() }, { pub: true });
-    log('online booking request', 'appointment', `${name.trim()} ${date} ${time}`); setDone(a);
+    // The funnel closes here: the booking is the clinic's appointment, and the patient file exists before staff touch it.
+    const existing = patientByPhone(d.patients, phone);
+    const patient = existing || await save('patients', { id: uid('p'), fileNo: nextFileNo(d.patients), name: name.trim(), birth: '', sex: '', phone: phone.trim(), allergies: '', createdAt: Date.now(), source: 'online' }, { pub: true });
+    const a = await save('appointments', { id: uid('a'), ref: newRef(), patientId: patient.id, guest: { name: name.trim(), phone: phone.trim() }, doctorId, date, time, service, status: site.autoConfirm ? 'scheduled' : 'pending', source: 'online', bookingType: isTurn ? 'turn' : 'slot', turnNo: isTurn ? turn.no : null, createdAt: Date.now() }, { pub: true });
+    log('online booking', 'appointment', `${name.trim()} ${date} ${time}`); setDone({ ...a, fileNo: patient.fileNo, returning: !!existing });
   };
   const lookup = () => {
     const dig = q.phone.replace(/\D/g, '');
@@ -50,11 +58,12 @@ export function Book() {
         {done ? (
           <section className="card done">
             <div className="big-check"><Icon name="check" size={34} /></div>
-            <h1>{t('Request sent')}</h1>
-            <p>{t('The clinic will confirm your appointment by message.')}</p>
+            <h1>{done.status === 'scheduled' ? t('Appointment booked') : t('Request sent')}</h1>
+            <p>{done.status === 'scheduled' ? t('It is in the clinic diary now, so the doctor sees your name today.') : t('The clinic will confirm your appointment by message.')}</p>
+            <p className="muted small-p">{done.returning ? t('We matched your phone number to your file at the clinic.') : `${t('Your file at the clinic')}: ${done.fileNo}`}</p>
             <div className="ref">{done.ref}</div>
             <QR text={checkInLink(done.ref)} size={150} label={`${t('Booking')} ${done.ref}`} />
-            <p className="qr-note">{t('Scan this code when you arrive to check yourself in, or show it at reception. The clinic still confirms the time by message.')}</p>
+            <p className="qr-note">{site.autoConfirm ? t('Scan this code when you arrive to check yourself in, or show it at reception.') : t('Scan this code when you arrive to check yourself in, or show it at reception. The clinic still confirms the time by message.')}</p>
             <p className="muted">{day(done.date)} · {done.time}<br />{pick(doc, 'name')} · {svc(done.service)}</p>
             {done.turnNo && <p className="summary">{t('Your turn number')}: <b>{done.turnNo}</b> · {t('come around')} {done.time}</p>}
             <div className="row-gap center">
@@ -91,7 +100,7 @@ export function Book() {
                 <label className="field"><span>{t('Phone (WhatsApp)')}</span><input value={phone} onChange={(e) => setPhone(e.target.value)} dir="ltr" inputMode="tel" placeholder="+20 10 0000 0000" autoComplete="tel" /></label></div>
               <div className="summary">{pick(doc, 'name')} · {day(date)} · <b>{time}</b></div>
               {err && <p className="err">{err}</p>}
-              <button className="btn primary block" onClick={submit}>{t('Request this appointment')}</button></section>}
+              <button className="btn primary block" onClick={submit}>{site.autoConfirm ? t('Book this appointment') : t('Request this appointment')}</button></section>}
             {err && !time && <p className="err">{err}</p>}
           </>
         )}

@@ -1,0 +1,17 @@
+import puppeteer from 'puppeteer-core';
+const B='http://localhost:4173';
+const br=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox'],headless:'new'});
+const p=await br.newPage(); await p.setViewport({width:1366,height:900});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+await p.goto(B+'/#/',{waitUntil:'networkidle0'}); await sleep(4500);
+await p.evaluate(()=>{const e=[...document.querySelectorAll('button,a')].find(x=>x.textContent.includes('Nada Gamal')); if(e)e.click();}); await sleep(1800);
+await p.evaluate(()=>{location.hash='#/patients'}); await sleep(1500);
+console.log('inputs:', await p.evaluate(()=>document.querySelectorAll('input.search').length));
+console.log('rows:', await p.evaluate(()=>document.querySelectorAll('table.tbl tbody tr').length));
+await p.click('input.search'); await p.keyboard.type('E2E');
+await sleep(1200);
+console.log('value:', await p.evaluate(()=>document.querySelector('input.search').value));
+console.log('rows after:', await p.evaluate(()=>document.querySelectorAll('table.tbl tbody tr').length));
+console.log('first rows:', await p.evaluate(()=>[...document.querySelectorAll('table.tbl tbody tr')].slice(0,3).map(r=>r.innerText.replace(/\n/g,' '))));
+console.log('count:', await p.evaluate(()=>document.querySelector('.topbar p')?.innerText));
+await br.close();
